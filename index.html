@@ -1,0 +1,3243 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="sticker">
+  <title>น้ำวังร่วมสร้าง 3D: เกมการเรียนรู้โมเดล WANG CDD เทศบาลนครลำปาง</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces -- Sticker base harmonized with Wang River & Lampang palette */
+      --background: #eaf4f7;
+      --surface-container-low: #ffffff;
+      --surface-container: #f2f8fa;
+      --surface-container-high: #dff0f5;
+      --surface-glass: rgb(255 255 255 / 0.92);
+      --surface-glass-dark: rgb(11 60 93 / 0.88);
+
+      /* Ink */
+      --on-surface: #0b3c5d;
+      --on-surface-variant: #3b5b70;
+      --on-dark: #ffffff;
+
+      /* Rules */
+      --outline: #86a6b8;
+      --outline-variant: #dce3e6;
+
+      /* Accents: Wang River Blue (#0B3C5D), River Teal (#2A9D8F), Lampang Terracotta Orange (#E76F51) */
+      --primary: #c94d30;
+      --primary-vivid: #e76f51;
+      --on-primary: #ffffff;
+      --primary-container: #fde5de;
+      --on-primary-container: #7c2410;
+
+      --secondary: #0b3c5d;
+      --on-secondary: #ffffff;
+      --secondary-container: #dbeaf2;
+
+      --tertiary: #2a9d8f;
+      --tertiary-deep: #1b766b;
+      --tertiary-container: #d8f3ef;
+      --on-tertiary-container: #0c4740;
+
+      /* Semantic */
+      --positive: #1b766b;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --error: #c53030;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #e76f51;
+      --data-2: #2a9d8f;
+      --data-3: #0b3c5d;
+      --data-4: #d97706;
+      --data-context: #9cb4c2;
+
+      /* Focus ring */
+      --focus: #0b3c5d;
+
+      /* Fonts */
+      --font-headline: 'Kanit', 'Noto Sans Thai', sans-serif;
+      --font-body: 'Noto Sans Thai', sans-serif;
+      --font-label: 'Noto Sans Thai', 'JetBrains Mono', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Noto Sans Thai', monospace;
+
+      /* Type scale (Tool / Dashboard compact ratio) */
+      --display-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.15rem);
+      --headline-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+      --subhead-size: clamp(0.95rem, 0.9rem + 0.2vw, 1.0625rem);
+      --body-size: clamp(0.9375rem, 0.88rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Shape (Sticker pills & soft slabs) */
+      --rounded: 1.125rem;
+      --rounded-lg: 1.75rem;
+      --rounded-full: 9999px;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Sticker tinted shadows & motion */
+      --shadow-river: 0 6px 20px rgb(11 60 93 / 0.16);
+      --shadow-orange: 0 6px 20px rgb(231 111 81 / 0.28);
+      --shadow-orange-deep: 0 10px 28px rgb(231 111 81 / 0.42);
+      --shadow-teal: 0 6px 20px rgb(42 157 143 / 0.24);
+      --shadow-soft: 0 4px 14px rgb(11 60 93 / 0.1);
+      --pop-scale: scale(1.04);
+      --lift: translateY(-3px);
+
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Fullscreen 3D Viewport */
+    .viewport-shell {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--background);
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Floating HUD Layer */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: var(--space-md);
+      gap: var(--space-sm);
+      z-index: 10;
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    .hud-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Sticker Cards & Pills */
+    .sticker-pill {
+      background: var(--surface-glass);
+      backdrop-filter: blur(10px);
+      border-radius: var(--rounded-full);
+      box-shadow: var(--shadow-river);
+      padding: var(--space-xs) var(--space-md);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      border: 2px solid var(--surface-container-low);
+    }
+
+    .sticker-card {
+      background: var(--surface-glass);
+      backdrop-filter: blur(10px);
+      border-radius: var(--rounded);
+      box-shadow: var(--shadow-river);
+      padding: var(--space-sm) var(--space-md);
+      border: 2px solid var(--surface-container-low);
+    }
+
+    .brand-pill {
+      box-shadow: var(--shadow-orange);
+      padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-sm);
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      color: var(--on-primary);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 1.05rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+    .brand-title em {
+      font-style: normal;
+      color: var(--primary);
+    }
+    .brand-sub {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    /* W-A-N-G Stage Stepper */
+    .wang-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--surface-container);
+      padding: 3px;
+      border-radius: var(--rounded-full);
+    }
+
+    .wang-node {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--rounded-full);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      background: var(--surface-container-low);
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-bounce), background-color var(--dur-short) var(--ease-out);
+    }
+    .wang-node:hover {
+      transform: var(--pop-scale);
+    }
+    .wang-node.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-orange);
+    }
+    .wang-node.is-done {
+      background: var(--tertiary-deep);
+      color: var(--on-primary);
+    }
+
+    /* Score Pill */
+    .score-pill {
+      box-shadow: var(--shadow-teal);
+    }
+    .score-value {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 1.05rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--tertiary-deep);
+    }
+
+    /* Physics Telemetry Strip */
+    .physics-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+      box-shadow: var(--shadow-river);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--surface-glass);
+      backdrop-filter: blur(10px);
+      border: 2px solid var(--surface-container-low);
+    }
+
+    .metric-chip {
+      display: flex;
+      flex-direction: column;
+      min-width: 72px;
+    }
+    .metric-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--on-surface-variant);
+      line-height: 1.1;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .metric-num {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      line-height: 1.25;
+    }
+    .metric-num.is-accent {
+      color: var(--primary);
+    }
+    .metric-num.is-teal {
+      color: var(--tertiary-deep);
+    }
+
+    /* Action Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-bounce), box-shadow var(--dur-short) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) {
+      transform: var(--pop-scale);
+    }
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-orange);
+    }
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: var(--shadow-orange-deep);
+    }
+
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--on-secondary);
+      box-shadow: var(--shadow-river);
+    }
+
+    .btn-teal {
+      background: var(--tertiary-deep);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-teal);
+    }
+
+    .btn-surface {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      box-shadow: var(--shadow-soft);
+      border: 2px solid var(--surface-container-high);
+    }
+    .btn-surface.is-active {
+      background: var(--secondary);
+      color: var(--on-secondary);
+      border-color: var(--secondary);
+    }
+
+    .btn-icon {
+      width: 44px;
+      padding: 0;
+    }
+
+    .utility-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    /* Mission Card (Top-left below header) */
+    .hud-middle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      pointer-events: none;
+    }
+
+    .mission-card {
+      max-width: 390px;
+      width: 100%;
+      box-shadow: var(--shadow-orange);
+      border-left: 6px solid var(--primary-vivid);
+      transition: transform var(--dur-short) var(--ease-bounce);
+    }
+
+    .mission-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: 2px 10px;
+      border-radius: var(--rounded-full);
+      font-size: var(--label-size);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .mission-kicker.is-carrying {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+
+    .mission-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.02rem;
+      color: var(--on-surface);
+      margin: 0 0 2px 0;
+      line-height: 1.25;
+    }
+
+    .mission-desc {
+      font-size: 0.84rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .mission-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+      padding-top: var(--space-xs);
+      border-top: 1px dashed var(--outline-variant);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .distance-tag {
+      font-family: var(--font-mono);
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Minimap / Participatory GIS Radar */
+    .minimap-card {
+      padding: var(--space-xs);
+      border-radius: var(--rounded);
+      box-shadow: var(--shadow-teal);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .minimap-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--on-surface-variant);
+    }
+    #minimap-canvas {
+      width: 136px;
+      height: 136px;
+      border-radius: calc(var(--rounded) - 6px);
+      background: var(--surface-container);
+      display: block;
+    }
+
+    /* Context Action Prompt & Toast */
+    .center-prompts {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-top: auto;
+      margin-bottom: var(--space-xs);
+      pointer-events: none;
+    }
+
+    .action-prompt-btn {
+      pointer-events: auto;
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-orange-deep);
+      padding: var(--space-sm) var(--space-lg);
+      font-family: var(--font-headline);
+      font-size: 1rem;
+      border: 3px solid var(--surface-container-low);
+      animation: bounceFloat 1.4s var(--ease-in-out) infinite;
+    }
+    .action-prompt-btn.is-deliver {
+      background: var(--tertiary-deep);
+      box-shadow: var(--shadow-teal);
+    }
+
+    @keyframes bounceFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .toast-pill {
+      background: var(--surface-glass-dark);
+      color: var(--on-dark);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      font-size: 0.875rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-river);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-bounce);
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast-pill.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Bottom Row: Controls Hint + Mobile Virtual Joystick */
+    .hud-bottom-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .controls-hint {
+      font-size: 0.78rem;
+      color: var(--on-surface);
+      padding: var(--space-xs) var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .kbd {
+      display: inline-block;
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 8px;
+      border-bottom: 2px solid var(--outline);
+    }
+
+    /* Virtual Touch Controls */
+    .touch-controls {
+      display: none;
+      width: 100%;
+      align-items: flex-end;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .touch-controls.is-shown {
+      display: flex;
+    }
+
+    .joystick-zone {
+      pointer-events: auto;
+      position: relative;
+      width: 124px;
+      height: 124px;
+      border-radius: var(--rounded-full);
+      background: rgb(255 255 255 / 0.68);
+      backdrop-filter: blur(8px);
+      border: 3px solid var(--surface-container-low);
+      box-shadow: var(--shadow-river);
+      touch-action: none;
+      display: grid;
+      place-items: center;
+    }
+    .joystick-knob {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--rounded-full);
+      background: var(--secondary);
+      color: var(--on-secondary);
+      box-shadow: var(--shadow-river);
+      display: grid;
+      place-items: center;
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+
+    .touch-buttons {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-end;
+      gap: var(--space-sm);
+    }
+    .touch-btn-round {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--rounded-full);
+      border: 3px solid var(--surface-container-low);
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: var(--shadow-river);
+      transition: transform var(--dur-micro) var(--ease-bounce);
+    }
+    .touch-btn-round:active {
+      transform: scale(0.92);
+    }
+    .touch-btn-run {
+      background: var(--surface-glass);
+      color: var(--on-surface);
+    }
+    .touch-btn-run.is-active {
+      background: var(--tertiary-deep);
+      color: var(--on-primary);
+    }
+    .touch-btn-act {
+      width: 74px;
+      height: 74px;
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-orange);
+      font-size: 0.85rem;
+    }
+
+    /* Modals / Drawers (Welcome, Quiz, Dashboard, Victory) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgb(11 60 93 / 0.45);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+      z-index: 40;
+    }
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-panel {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--shadow-river);
+      max-width: 820px;
+      width: 100%;
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: popIn var(--dur-short) var(--ease-bounce);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.94) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-header {
+      padding: var(--space-md) var(--space-lg);
+      background: var(--surface-container);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .modal-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .modal-title em {
+      font-style: normal;
+      color: var(--primary);
+    }
+
+    .modal-body {
+      padding: var(--space-lg);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .modal-footer {
+      padding: var(--space-md) var(--space-lg);
+      background: var(--surface-container);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Dashboard Tabs & Cards inside Modal */
+    .tab-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      background: var(--surface-container);
+      padding: var(--space-xs);
+      border-radius: var(--rounded-full);
+    }
+    .tab-btn {
+      flex: 1 1 auto;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: none;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-weight: 700;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+    }
+    .tab-btn.is-active {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .tab-pane.is-active {
+      display: flex;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-card {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      box-shadow: var(--shadow-soft);
+    }
+    .kpi-card:nth-child(3n+2) {
+      background: var(--tertiary-container);
+    }
+    .kpi-card:nth-child(3n+3) {
+      background: var(--primary-container);
+    }
+    .kpi-label {
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--on-surface-variant);
+    }
+    .kpi-val {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 1.4rem;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      margin: 2px 0;
+    }
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--on-surface-variant);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    .data-table th {
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-weight: 700;
+      font-size: var(--label-size);
+    }
+    .data-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: top;
+    }
+    .data-table tr:nth-child(even) td {
+      background: var(--surface-container);
+    }
+
+    .wang-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .wang-card {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .wang-card.is-unlocked {
+      background: var(--tertiary-container);
+      box-shadow: var(--shadow-teal);
+    }
+    .wang-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--primary);
+    }
+
+    /* Quiz Options */
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .quiz-opt {
+      text-align: left;
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: 2px solid transparent;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 48px;
+      transition: transform var(--dur-micro) var(--ease-bounce), background-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover:not(:disabled) {
+      transform: translateX(4px);
+      background: var(--surface-container-high);
+    }
+    .quiz-opt.is-correct {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border-color: var(--tertiary-deep);
+    }
+    .quiz-opt.is-wrong {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--error);
+    }
+
+    .feedback-box {
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: none;
+    }
+    .feedback-box.is-show {
+      display: block;
+    }
+    .feedback-box.is-success {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+    .feedback-box.is-error {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 900px) {
+      .controls-hint {
+        display: none;
+      }
+      .touch-controls {
+        display: flex;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hud-layer {
+        padding: var(--space-sm);
+      }
+      .physics-bar {
+        gap: var(--space-sm);
+        padding: var(--space-xs) var(--space-sm);
+        width: 100%;
+        justify-content: space-between;
+      }
+      .metric-chip {
+        min-width: 60px;
+      }
+      .minimap-card {
+        display: none;
+      }
+      .mission-card {
+        max-width: 100%;
+      }
+      .modal-body {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport-shell">
+    <canvas id="game-canvas" aria-label="ฉากเกม 3 มิติ น้ำวังร่วมสร้าง เทศบาลนครลำปาง"></canvas>
+
+    <!-- Floating Cute 3D Game HUD -->
+    <div class="hud-layer">
+      <!-- Top Bar -->
+      <div class="hud-top-row">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-sm);">
+          <div class="sticker-pill brand-pill hud-interactive">
+            <div class="brand-badge" aria-hidden="true">W</div>
+            <div>
+              <div class="brand-title">น้ำวัง<em>ร่วมสร้าง</em> 3D</div>
+              <div class="brand-sub">WANG CDD • เทศบาลนครลำปาง</div>
+            </div>
+          </div>
+
+          <div class="sticker-pill hud-interactive" aria-label="ความคืบหน้าด่าน W-A-N-G">
+            <div class="wang-stepper" id="wang-stepper">
+              <button type="button" class="wang-node is-active" onclick="selectLevelPrompt(0)" title="ด่าน 1: W — คณะทำงานร่วมฯ">W</button>
+              <button type="button" class="wang-node" onclick="selectLevelPrompt(1)" title="ด่าน 2: A — แผนที่ปัญหาและ GIS">A</button>
+              <button type="button" class="wang-node" onclick="selectLevelPrompt(2)" title="ด่าน 3: N — กองทุนชุมชนรักษ์น้ำวัง">N</button>
+              <button type="button" class="wang-node" onclick="selectLevelPrompt(3)" title="ด่าน 4: G — กติกาและตลาดสีเขียว">G</button>
+            </div>
+            <div class="score-pill" style="display:flex; align-items:center; gap:6px; padding-left:4px;">
+              <i data-lucide="award" style="width:18px; height:18px; color:var(--primary);" aria-hidden="true"></i>
+              <span class="score-value" id="hud-score">0</span>
+              <span style="font-size:0.75rem; font-weight:700; color:var(--on-surface-variant);">คะแนน</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-time Physics & Kinematics Bar -->
+        <div class="physics-bar hud-interactive" aria-label="ข้อมูลการเคลื่อนที่แบบเรียลไทม์">
+          <div class="metric-chip">
+            <span class="metric-label">ระยะทาง (s)</span>
+            <span class="metric-num" id="phys-distance">0.0 ม.</span>
+          </div>
+          <div class="metric-chip">
+            <span class="metric-label">การกระจัด (|Δr|)</span>
+            <span class="metric-num is-teal" id="phys-displacement">0.0 ม.</span>
+          </div>
+          <div class="metric-chip">
+            <span class="metric-label">อัตราเร็ว (v)</span>
+            <span class="metric-num is-accent" id="phys-speed">0.0 ม./วิ</span>
+          </div>
+          <div class="metric-chip">
+            <span class="metric-label">เวลา (t)</span>
+            <span class="metric-num" id="phys-time">00:00.0</span>
+          </div>
+        </div>
+
+        <!-- Utility Actions -->
+        <div class="utility-group hud-interactive">
+          <button type="button" class="btn btn-teal" onclick="openDashboardModal('overview')">
+            <i data-lucide="bar-chart-3" style="width:18px; height:18px;" aria-hidden="true"></i>
+            <span>แดชบอร์ด WANG</span>
+          </button>
+          <button type="button" id="btn-toggle-touch" class="btn btn-surface" onclick="toggleVirtualControls()" title="เปิด/ปิดปุ่มบังคับบนหน้าจอ">
+            <i data-lucide="gamepad-2" style="width:18px; height:18px;" aria-hidden="true"></i>
+            <span>จอยเสมือน</span>
+          </button>
+          <button type="button" id="btn-sound" class="btn btn-surface btn-icon" onclick="toggleSound()" aria-label="เปิดหรือปิดเสียง" title="เปิด/ปิดเสียง BGM และเอฟเฟกต์">
+            <i id="icon-sound" data-lucide="volume-2" style="width:18px; height:18px;" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="btn btn-surface btn-icon" onclick="recenterCamera()" aria-label="รีเซ็ตมุมกล้อง" title="รีเซ็ตมุมกล้อง">
+            <i data-lucide="camera" style="width:18px; height:18px;" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="btn btn-surface btn-icon" onclick="openWelcomeModal()" aria-label="วิธีเล่นและข้อมูลโมเดล" title="วิธีเล่น">
+            <i data-lucide="help-circle" style="width:18px; height:18px;" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Middle Row: Mission Card & GIS Radar -->
+      <div class="hud-middle-row">
+        <div class="sticker-card mission-card hud-interactive" id="mission-card">
+          <div class="mission-kicker" id="mission-kicker">ภารกิจที่ 1/4 • [W] Platform</div>
+          <h2 class="mission-title" id="mission-title">กำลังโหลดภารกิจ…</h2>
+          <p class="mission-desc" id="mission-desc">เตรียมพร้อมสำรวจริมแม่น้ำวัง</p>
+          <div class="mission-meta">
+            <span id="mission-carry-status">สถานะ: มือเปล่า</span>
+            <span class="distance-tag" id="mission-target-dist">เป้าหมาย: 0.0 ม.</span>
+          </div>
+        </div>
+
+        <div class="sticker-card minimap-card hud-interactive" title="แผนที่ Participatory GIS และเวกเตอร์การกระจัด">
+          <span class="minimap-label">Participatory GIS • เวกเตอร์ Δr</span>
+          <canvas id="minimap-canvas" width="136" height="136"></canvas>
+        </div>
+      </div>
+
+      <!-- Center Floating Action Prompt & Toast -->
+      <div class="center-prompts">
+        <div id="toast-pill" class="toast-pill" role="status" aria-live="polite"></div>
+        <button type="button" id="action-prompt-btn" class="btn action-prompt-btn" style="display:none;" onclick="handleActionKey()">
+          <i data-lucide="package" style="width:20px; height:20px;" aria-hidden="true"></i>
+          <span id="action-prompt-text">กด E / Space เพื่อหยิบกล่อง</span>
+        </button>
+      </div>
+
+      <!-- Bottom Row: Desktop Hints & Mobile Virtual Controls -->
+      <div class="hud-bottom-row">
+        <div class="sticker-pill controls-hint hud-interactive">
+          <span><span class="kbd">W A S D</span> หรือ <span class="kbd">ลูกศร</span> เดิน</span>
+          <span><span class="kbd">Shift</span> วิ่ง</span>
+          <span><span class="kbd">Space</span> / <span class="kbd">E</span> หยิบ-ส่งของ</span>
+          <span>ลากเมาส์: หมุนมุมกล้อง</span>
+        </div>
+
+        <div class="touch-controls" id="touch-controls">
+          <div class="joystick-zone" id="joystick-zone" aria-label="จอยสติ๊กควบคุมทิศทาง">
+            <div class="joystick-knob" id="joystick-knob">
+              <i data-lucide="move" style="width:22px; height:22px;" aria-hidden="true"></i>
+            </div>
+          </div>
+          <div class="touch-buttons">
+            <button type="button" id="touch-run-btn" class="touch-btn-round touch-btn-run" onclick="toggleTouchRun()">
+              <i data-lucide="zap" style="width:20px; height:20px;" aria-hidden="true"></i>
+              <span>วิ่ง</span>
+            </button>
+            <button type="button" id="touch-act-btn" class="touch-btn-round touch-btn-act" onclick="handleActionKey()">
+              <i data-lucide="hand" style="width:22px; height:22px;" aria-hidden="true"></i>
+              <span>หยิบ/ส่ง</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Welcome / Intro Modal -->
+  <div class="modal-backdrop is-open" id="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h1 class="modal-title" id="welcome-title">น้ำวัง<em>ร่วมสร้าง</em>: ภารกิจพิชิต WANG CDD</h1>
+        <button type="button" class="btn btn-surface btn-icon" onclick="closeModal('welcome-modal')" aria-label="ปิดหน้าต่าง">
+          <i data-lucide="x" style="width:20px; height:20px;" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;">
+          ยินดีต้อนรับสู่โลก 3 มิติริมแม่น้ำวัง เทศบาลนครลำปาง! สวมบทบาทตัวแทนเยาวชนและชุมชนร่วมขับเคลื่อนโมเดล
+          <strong>Community-Driven and Data-Informed Wang Riverfront Development Model (WANG CDD)</strong>
+          ต่อยอดแนวคิด <em>“แหล่งน้ำคือวิถีชีวิต พลิกฟื้นวิกฤตสู่นครลำปาง เมืองแห่งความสุขของทุก ๆ คน”</em>
+        </p>
+
+        <div class="wang-grid">
+          <div class="wang-card">
+            <div class="wang-badge">[W] Wang River Community Platform</div>
+            <div style="font-size:0.88rem; color:var(--on-surface-variant);">
+              เชื่อมพลัง <strong>86 ชุมชน</strong> คณะทำงานร่วมพัฒนาริมน้ำวัง ผู้ค้า เยาวชน อสม. อปพร. อถล. และเทศบาล ร่วมตัดสินใจและแก้ไขข้อขัดแย้ง
+            </div>
+          </div>
+          <div class="wang-card">
+            <div class="wang-badge">[A] Area-Based Problem Mapping</div>
+            <div style="font-size:0.88rem; color:var(--on-surface-variant);">
+              สำรวจระดับน้ำ <strong>ฝายพับได้ (Flexible Flow)</strong> คุณภาพน้ำ (<strong>DO, pH, BOD</strong>) และจัดทำแผนที่ <strong>Participatory GIS</strong>
+            </div>
+          </div>
+          <div class="wang-card">
+            <div class="wang-badge">[N] Needs Prioritization &amp; Budgeting</div>
+            <div style="font-size:0.88rem; color:var(--on-surface-variant);">
+              ส่งมอบโครงการจาก <strong>กองทุนชุมชนรักษ์น้ำวัง</strong> คัดเลือกอย่างเปิดเผยเพื่อประโยชน์ของกลุ่มเปราะบางและเมือง
+            </div>
+          </div>
+          <div class="wang-card">
+            <div class="wang-badge">[G] Governance &amp; Shared Rules</div>
+            <div style="font-size:0.88rem; color:var(--on-surface-variant);">
+              ใช้กติการ่วมกันใน <strong>สวนภิรมย์ธาร (~21 ไร่)</strong> และ <strong>กาดสวนภิรมย์ธาร</strong> มุ่งสู่ตลาดสีเขียว ลดโฟม พลาสติก และขยะ
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-card" style="display:flex; flex-wrap:wrap; gap:var(--space-md); align-items:center; justify-content:space-between;">
+          <div>
+            <div style="font-weight:700; color:var(--on-surface);">วิธีควบคุมตัวละคร &amp; ตัววัดฟิสิกส์เรียลไทม์</div>
+            <div style="font-size:0.86rem; color:var(--on-surface-variant);">
+              ใช้ <strong>WASD / ลูกศร</strong> (หรือจอยสติ๊กบนมือถือ) เพื่อเดิน, <strong>Shift</strong> เพื่อวิ่ง, <strong>Space / E</strong> เพื่อหยิบและส่งกล่องภารกิจ
+              สังเกตค่า <strong>ระยะทาง (Distance)</strong> เทียบกับ <strong>การกระจัด (Displacement)</strong> ระหว่างเดินข้ามสะพานรัษฎาภิเษกหรือทางเดินฝายพับได้!
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size:0.82rem; color:var(--on-surface-variant);">แหล่งข้อมูลอ้างอิง: เอกสารนำเสนอโมเดล WANG CDD เทศบาลนครลำปาง (ปีงบประมาณ 2565–2568)</span>
+        <div style="display:flex; gap:var(--space-sm); flex-wrap:wrap;">
+          <button type="button" class="btn btn-surface" onclick="openDashboardModal('overview')">ดูแดชบอร์ดข้อมูล</button>
+          <button type="button" class="btn btn-primary" onclick="startGameFromWelcome()">
+            <i data-lucide="play" style="width:18px; height:18px;" aria-hidden="true"></i>
+            <span>เริ่มภารกิจ 3 มิติ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz Modal (after delivering mission crate) -->
+  <div class="modal-backdrop" id="quiz-modal" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
+    <div class="modal-panel" style="max-width:640px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="quiz-title">ส่งมอบสำเร็จ! <em>ทบทวนความรู้ WANG CDD</em></h2>
+      </div>
+      <div class="modal-body">
+        <div class="kpi-card" id="quiz-physics-summary" style="display:flex; flex-wrap:wrap; gap:var(--space-md); justify-content:space-between;">
+          <div>
+            <div class="kpi-label">ระยะทางด่านนี้</div>
+            <div class="kpi-val" id="q-dist">0.0 ม.</div>
+          </div>
+          <div>
+            <div class="kpi-label">การกระจัดจากจุดเริ่ม</div>
+            <div class="kpi-val" id="q-disp" style="color:var(--tertiary-deep);">0.0 ม.</div>
+          </div>
+          <div>
+            <div class="kpi-label">อัตราเร็วเฉลี่ย</div>
+            <div class="kpi-val" id="q-speed" style="color:var(--primary);">0.0 ม./วิ</div>
+          </div>
+          <div>
+            <div class="kpi-label">เวลาที่ใช้</div>
+            <div class="kpi-val" id="q-time">0.0 วิ</div>
+          </div>
+        </div>
+
+        <p id="quiz-question" style="font-weight:700; font-size:1.05rem; margin:0;"></p>
+        <div class="quiz-options" id="quiz-options"></div>
+        <div class="feedback-box" id="quiz-feedback"></div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size:0.84rem; color:var(--on-surface-variant);" id="quiz-bonus-note">ตอบถูกเพื่อรับโบนัส +100 คะแนนและปลดล็อกด่านถัดไป</span>
+        <button type="button" id="quiz-next-btn" class="btn btn-primary" style="display:none;" onclick="proceedAfterQuiz()">
+          <span>ไปด่านถัดไป</span>
+          <i data-lucide="arrow-right" style="width:18px; height:18px;" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wang River Community Dashboard Modal -->
+  <div class="modal-backdrop" id="dashboard-modal" role="dialog" aria-modal="true" aria-labelledby="dash-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title" id="dash-title">Wang River <em>Community Dashboard</em></h2>
+        <button type="button" class="btn btn-surface btn-icon" onclick="closeModal('dashboard-modal')" aria-label="ปิดแดชบอร์ด">
+          <i data-lucide="x" style="width:20px; height:20px;" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="tab-strip" role="tablist">
+          <button type="button" class="tab-btn is-active" data-tab="overview" onclick="switchDashTab('overview')">ฐานทุนและผลลัพธ์เดิม</button>
+          <button type="button" class="tab-btn" data-tab="wang" onclick="switchDashTab('wang')">กลไก W-A-N-G</button>
+          <button type="button" class="tab-btn" data-tab="water" onclick="switchDashTab('water')">คุณภาพน้ำ &amp; ตัวชี้วัด</button>
+          <button type="button" class="tab-btn" data-tab="roadmap" onclick="switchDashTab('roadmap')">Roadmap &amp; นโยบาย</button>
+        </div>
+
+        <!-- Tab 1: Overview -->
+        <div class="tab-pane is-active" id="dash-tab-overview">
+          <p style="margin:0; font-size:0.9rem; color:var(--on-surface-variant);">
+            ฐานทุนเดิมของเทศบาลนครลำปางที่พร้อมต่อยอดสู่ระบบการพัฒนาเมืองริมแม่น้ำวังที่ขับเคลื่อนโดยชุมชนและข้อมูล (CDD):
+          </p>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">เครือข่ายสังคม</div>
+              <div class="kpi-val">86 ชุมชน</div>
+              <div class="kpi-sub">คณะกรรมการชุมชนร่วมขับเคลื่อน</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">สวนภิรมย์ธาร</div>
+              <div class="kpi-val">~21 ไร่</div>
+              <div class="kpi-sub">ทางเดินริมน้ำกว่า 1.5 กม. • 4 โซน</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">กาดสวนภิรมย์ธาร</div>
+              <div class="kpi-val">~140 ร้าน</div>
+              <div class="kpi-sub">มูลค่าค้าขาย ~455,000 บาท/สัปดาห์</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">ผู้ใช้สวนสาธารณะ</div>
+              <div class="kpi-val">~550 คน/วัน</div>
+              <div class="kpi-sub">ความปลอดภัย CCTV มากกว่า 32 จุด</div>
+            </div>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>มิติการพัฒนา</th>
+                <th>แนวทางเดิม</th>
+                <th>แนวทาง CDD (น้ำวังร่วมสร้าง)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>บทบาทชุมชน</strong></td>
+                <td>รับฟังความคิดเห็น ร่วมกิจกรรม ช่วยดูแล</td>
+                <td>ร่วมกำหนดโจทย์ ตัดสินใจ ลงมือทำ และตรวจสอบ</td>
+              </tr>
+              <tr>
+                <td><strong>บทบาทเทศบาล</strong></td>
+                <td>วางแผน ลงทุน กำกับการดำเนินงาน</td>
+                <td>ผู้เอื้ออำนวย: งบประมาณ ข้อมูล กฎหมาย เทคนิค และภาคี</td>
+              </tr>
+              <tr>
+                <td><strong>การใช้ข้อมูล</strong></td>
+                <td>ข้อมูลสนับสนุนการตัดสินใจของหน่วยงาน</td>
+                <td>ข้อมูลเปิดและเข้าใจง่าย เพื่อการตัดสินใจร่วมของเมือง</td>
+              </tr>
+              <tr>
+                <td><strong>การประเมินผล</strong></td>
+                <td>รายงานผลโครงการของเทศบาล</td>
+                <td>Community Scorecard และการทบทวนผลร่วมกัน</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tab 2: WANG Progress -->
+        <div class="tab-pane" id="dash-tab-wang">
+          <p style="margin:0; font-size:0.9rem; color:var(--on-surface-variant);">
+            สถานะการเรียนรู้และส่งมอบภารกิจทั้ง 4 กลไกในโลก 3 มิติ (คุณสามารถกดปุ่มเลือกด่านที่มุมบนหรือด้านล่างเพื่อเล่นซ้ำได้):
+          </p>
+          <div class="wang-grid" id="dash-wang-cards"></div>
+        </div>
+
+        <!-- Tab 3: Water & Indicators -->
+        <div class="tab-pane" id="dash-tab-water">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">ออกซิเจนละลายน้ำ (DO)</div>
+              <div class="kpi-val" id="dash-do-val">4.8 mg/L</div>
+              <div class="kpi-sub" id="dash-do-note">รอตรวจวัดจากด่าน A</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">ความเป็นกรด-ด่าง (pH)</div>
+              <div class="kpi-val" id="dash-ph-val">7.1</div>
+              <div class="kpi-sub">เกณฑ์สมดุล 6.5–8.5</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">ความสกปรกสารอินทรีย์ (BOD)</div>
+              <div class="kpi-val" id="dash-bod-val">3.4 mg/L</div>
+              <div class="kpi-sub" id="dash-bod-note">ลดลงเมื่อตลาดสีเขียวทำงาน</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">ฝายพับได้ (Flexible Flow)</div>
+              <div class="kpi-val" id="dash-weir-val">โหมดปกติ</div>
+              <div class="kpi-sub">ปรับระดับน้ำยืดหยุ่นตามฤดูกาล</div>
+            </div>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ชุดข้อมูลในแดชบอร์ด</th>
+                <th>ตัวอย่างตัวชี้วัด</th>
+                <th>ผู้ใช้ประโยชน์</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>น้ำและสิ่งแวดล้อม</strong></td>
+                <td>ระดับน้ำ, pH, DO, BOD, ขยะ, จุดน้ำทิ้ง</td>
+                <td>ชุมชน หน่วยงานสิ่งแวดล้อม ฝ่ายป้องกันภัย</td>
+              </tr>
+              <tr>
+                <td><strong>พื้นที่และเศรษฐกิจ</strong></td>
+                <td>ผู้ใช้พื้นที่, ร้านค้า, รายได้ตลาด, กิจกรรม</td>
+                <td>ผู้ค้า ชุมชน ฝ่ายพัฒนาเมือง</td>
+              </tr>
+              <tr>
+                <td><strong>เสียงประชาชน</strong></td>
+                <td>ข้อร้องเรียน, คะแนนความพึงพอใจ, ภาพแจ้งเหตุ</td>
+                <td>ทุกฝ่ายและผู้บริหาร</td>
+              </tr>
+              <tr>
+                <td><strong>การดำเนินงาน</strong></td>
+                <td>สถานะโครงการ, งบประมาณ, ผลลัพธ์, SLA</td>
+                <td>เทศบาล สภา ชุมชน และสาธารณะ</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tab 4: Roadmap & Policy -->
+        <div class="tab-pane" id="dash-tab-roadmap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ระยะดำเนินงาน</th>
+                <th>ช่วงเวลา</th>
+                <th>ผลงานสำคัญ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. เตรียมความพร้อม</strong></td>
+                <td>0–6 เดือน</td>
+                <td>ตั้งคณะทำงานร่วม, ระบุชุมชนนำร่อง, ทำแผนที่ปัญหา/ทุนชุมชน, ออกแบบตัวชี้วัด</td>
+              </tr>
+              <tr>
+                <td><strong>2. ทดลองและเรียนรู้</strong></td>
+                <td>6–18 เดือน</td>
+                <td>ดำเนินโครงการย่อย, ใช้กติกาพื้นที่ร่วม, เปิดแดชบอร์ดรุ่นแรก, ทำ Community Scorecard</td>
+              </tr>
+              <tr>
+                <td><strong>3. ขยายผลและสถาปนา</strong></td>
+                <td>18–36 เดือน</td>
+                <td>ขยายสู่ชุมชนริมแม่น้ำทั้งหมด, บูรณาการในแผนพัฒนาท้องถิ่น, จัดสรรงบต่อเนื่อง</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="kpi-card">
+            <div style="font-weight:700; margin-bottom:var(--space-xs);">ข้อเสนอเชิงนโยบาย 4 ข้อ</div>
+            <ol style="margin:0; padding-left:1.25rem; font-size:0.88rem; color:var(--on-surface-variant);">
+              <li>รับรองกลไกคณะทำงานร่วมพัฒนาริมน้ำวังในระดับเทศบาล</li>
+              <li>จัดตั้งงบประมาณย่อยเพื่อโครงการที่ชุมชนร่วมคัดเลือกและร่วมดำเนินการ</li>
+              <li>พัฒนา Wang River Community Dashboard และระบบข้อมูลเปิดที่คุ้มครองข้อมูลส่วนบุคคล</li>
+              <li>บรรจุตัวชี้วัดการมีส่วนร่วม ความเป็นเจ้าของร่วม และผลลัพธ์ชุมชนไว้ในแผนพัฒนาท้องถิ่น</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-reset-progress" class="btn btn-surface" onclick="resetProgressInline(this)">ล้างความคืบหน้าเกม</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal('dashboard-modal')">กลับสู่ฉาก 3 มิติ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Modal (After Level 4) -->
+  <div class="modal-backdrop" id="victory-modal" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="modal-panel" style="max-width:620px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="victory-title">ภารกิจสำเร็จ! <em>เมืองริมน้ำวังยืดหยุ่น</em></h2>
+        <button type="button" class="btn btn-surface btn-icon" onclick="closeModal('victory-modal')" aria-label="ปิดหน้าต่าง">
+          <i data-lucide="x" style="width:20px; height:20px;" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0; font-size:1rem;">
+          ยินดีด้วย! คุณได้ขับเคลื่อนกลไก <strong>W - A - N - G</strong> ครบทั้ง 4 ขั้นตอน เปลี่ยนประชาชนจากผู้รับบริการ สู่ผู้ร่วมสร้างเมือง
+          <em>“แม่น้ำวังคือของทุกคน และอนาคตของเมืองต้องร่วมกันสร้าง”</em>
+        </p>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">คะแนนรวมของคุณ</div>
+            <div class="kpi-val" id="vic-score" style="color:var(--primary);">0</div>
+            <div class="kpi-sub">รวมโบนัสภารกิจและเหรียญข้อมูล</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">ระยะทางเดิน/วิ่งสะสม</div>
+            <div class="kpi-val" id="vic-dist">0.0 ม.</div>
+            <div class="kpi-sub">ตลอดการสำรวจริมแม่น้ำวัง</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">คุณภาพน้ำหลังตลาดสีเขียว</div>
+            <div class="kpi-val" style="color:var(--tertiary-deep);">DO 6.8 mg/L</div>
+            <div class="kpi-sub">pH 7.2 • BOD 1.8 mg/L (เกณฑ์ดีมาก)</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-surface" onclick="openDashboardModal('roadmap')">ดูสรุป Roadmap 3 ระยะ</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal('victory-modal')">สำรวจฉาก 3 มิติต่อ</button>
+      </div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // 1. DATA GROUNDED IN SOURCE (lampang_wang_cdd_presentation_outline.md)
+    // =========================================================================
+    const MISSIONS = [
+      {
+        code: `W`,
+        kicker: `ภารกิจที่ 1/4 • [W] Community Platform`,
+        title: `จัดตั้งคณะทำงานร่วมพัฒนาริมน้ำวัง (86 ชุมชน)`,
+        pickupDesc: `เดินหรือวิ่งไปหยิบ "แฟ้มมติ 86 ชุมชน" ที่ศูนย์ประสานงานชุมชนฝั่งตะวันตก (จุดสีส้ม)`,
+        deliverDesc: `นำ "แฟ้มมติ 86 ชุมชน" ไปส่งที่ศาลาคณะทำงานร่วมพัฒนาริมน้ำวัง (จุดสีเขียว)`,
+        itemName: `แฟ้มมติ 86 ชุมชน`,
+        itemColor: 0xe76f51,
+        pickupPos: { x: -19, z: 24 },
+        deliverPos: { x: -19, z: -23 },
+        spawnPos: { x: -15, z: 6 },
+        quiz: {
+          question: `ตามกลไก [W] Wang River Community Platform คณะทำงานร่วมพัฒนาริมน้ำวังมีหน้าที่หลักครอบคลุมข้อใด?`,
+          options: [
+            `รอรับฟังนโยบายจากเทศบาลเพียงอย่างเดียวโดยไม่ร่วมตัดสินใจ`,
+            `ร่วมกำหนดโจทย์ จัดลำดับโครงการ กำหนดกติกาการใช้พื้นที่ และติดตามแก้ไขข้อขัดแย้ง`,
+            `ดูแลเฉพาะการเก็บค่าเช่าแผงในตลาดกาดสวนภิรมย์ธารเท่านั้น`,
+            `ปิดกั้นไม่ให้เยาวชนและผู้สูงอายุเข้ามามีส่วนร่วมในการประชุม`
+          ],
+          correctIdx: 1,
+          explain: `ถูกต้อง! กลไก W ยกระดับจาก "เทศบาลทำให้ชุมชน" สู่การร่วมกำหนดโจทย์ กลั่นกรองโครงการ กำหนดกติกา และติดตามผลร่วมกันจากตัวแทน 86 ชุมชนและภาคี`
+        }
+      },
+      {
+        code: `A`,
+        kicker: `ภารกิจที่ 2/4 • [A] Area-Based Mapping`,
+        title: `ตรวจคุณภาพน้ำ (DO, pH, BOD) และฝายพับได้`,
+        pickupDesc: `ไปหยิบ "ชุดตรวจคุณภาพน้ำและ Participatory GIS" ที่ศูนย์ข้อมูลเทศบาล (จุดสีส้ม)`,
+        deliverDesc: `นำ "ชุดตรวจคุณภาพน้ำ" ข้ามไปติดตั้งที่สถานีตรวจวัดบนทางเดินฝายพับได้ (จุดสีเขียว)`,
+        itemName: `ชุดตรวจวัด DO / pH / BOD`,
+        itemColor: 0x2a9d8f,
+        pickupPos: { x: -19, z: 5 },
+        deliverPos: { x: 0, z: -12 },
+        spawnPos: { x: -15, z: -18 },
+        quiz: {
+          question: `ผลลัพธ์สำคัญของกลไก [A] Wang River Participatory GIS คือการเชื่อมโยงข้อมูลชุดใดเข้าด้วยกัน?`,
+          options: [
+            `ข้อมูลระดับน้ำ–สิ่งแวดล้อม–พื้นที่ใช้สอย–เศรษฐกิจ–เสียงประชาชน บนแผนที่เดียว`,
+            `ข้อมูลเฉพาะความลึกของแม่น้ำโดยไม่สนใจข้อร้องเรียนของประชาชน`,
+            `ข้อมูลรายชื่อผู้เสียภาษีประจำปีของจังหวัดอื่น`,
+            `ข้อมูลการจราจรทางอากาศเพียงอย่างเดียว`
+          ],
+          correctIdx: 0,
+          explain: `ถูกต้อง! Participatory GIS ผสานข้อมูลเทคนิค (ระดับน้ำ ฝายพับได้ DO, pH, BOD) เข้ากับความรู้จากผู้ใช้พื้นที่จริงและเสียงประชาชน`
+        }
+      },
+      {
+        code: `N`,
+        kicker: `ภารกิจที่ 3/4 • [N] Participatory Budgeting`,
+        title: `ส่งมอบโครงการกองทุนชุมชนรักษ์น้ำวัง`,
+        pickupDesc: `ไปหยิบ "กล่องโครงการกองทุนชุมชนรักษ์น้ำวัง" ที่สำนักงานกองทุนฯ (จุดสีส้ม)`,
+        deliverDesc: `ขนส่งข้ามแม่น้ำ (ทางสะพานหรือทางเดินฝาย) ไปส่งที่โซนกีฬาและเยาวชน WebGIS สวนภิรมย์ธาร`,
+        itemName: `กล่องโครงการกองทุนฯ`,
+        itemColor: 0xd97706,
+        pickupPos: { x: -18, z: -5 },
+        deliverPos: { x: 20, z: -20 },
+        spawnPos: { x: -12, z: -10 },
+        quiz: {
+          question: `เกณฑ์คัดเลือกโครงการย่อยของ "กองทุนชุมชนรักษ์น้ำวัง" ให้ความสำคัญกับข้อใด?`,
+          options: [
+            `ต้องใช้งบประมาณสูงที่สุดและไม่มีชุมชนร่วมสมทบ`,
+            `แก้ปัญหาน้ำ/พื้นที่ได้จริง มีผู้รับผิดชอบจากชุมชน เกิดประโยชน์ต่อกลุ่มเปราะบาง และตรวจสอบได้`,
+            `อนุมัติเฉพาะโครงการที่ไม่ต้องมีตัวชี้วัดผลลัพธ์`,
+            `คัดเลือกแบบปิดลับโดยไม่เปิดเผยคะแนนต่อสาธารณะ`
+          ],
+          correctIdx: 1,
+          explain: `เยี่ยมมาก! กองทุนชุมชนรักษ์น้ำวังใช้กระบวนการเปิดเผยเกณฑ์ คะแนน และเน้นโครงการที่แก้ปัญหาจริง เกิดประโยชน์ต่อกลุ่มเปราะบาง และมีแผนดูแลต่อเนื่อง`
+        }
+      },
+      {
+        code: `G`,
+        kicker: `ภารกิจที่ 4/4 • [G] Governance & Shared Rules`,
+        title: `ขับเคลื่อนตลาดสีเขียวและกติการิมน้ำวัง`,
+        pickupDesc: `ไปหยิบ "ชุดมาตรฐานตลาดสีเขียวและกติการิมน้ำ" ที่ป้อมกติการิมน้ำฝั่งตะวันออก (จุดสีส้ม)`,
+        deliverDesc: `นำไปส่งมอบที่ลานกาดสวนภิรมย์ธาร (~140 ร้าน/สัปดาห์) เพื่อลดโฟม พลาสติก และแยกขยะ`,
+        itemName: `ชุดตลาดสีเขียว & กติกา`,
+        itemColor: 0x0b3c5d,
+        pickupPos: { x: 16, z: 4 },
+        deliverPos: { x: 21, z: 25 },
+        spawnPos: { x: 15, z: -14 },
+        quiz: {
+          question: `จากข้อมูลฐานทุนเดิมของเทศบาลนครลำปาง ข้อใดแสดงผลลัพธ์การใช้พื้นที่สวนภิรมย์ธารและตลาดชุมชนได้ถูกต้อง?`,
+          options: [
+            `สวนภิรมย์ธาร 21 ไร่ ตลาด ~140 ร้าน/สัปดาห์ มูลค่า ~455,000 บาท/สัปดาห์ ผู้ใช้สวน ~550 คน/วัน`,
+            `ตลาดชุมชน 14 ร้าน/เดือน ผู้ใช้สวนสาธารณะ 50 คน/ปี`,
+            `ไม่มีกล้อง CCTV และไม่มีพื้นที่กิจกรรมสำหรับเยาวชน`,
+            `พื้นที่ริมแม่น้ำยาว 100 เมตร และมีเฉพาะโซนตลาดเท่านั้น`
+          ],
+          correctIdx: 0,
+          explain: `สุดยอด! สวนภิรมย์ธารมีพื้นที่ ~21 ไร่ ยาวกว่า 1.5 กม. แบ่ง 4 โซน พร้อม CCTV >32 จุด ตลาด ~140 ร้าน/สัปดาห์ มูลค่า ~455,000 บาท/สัปดาห์ และผู้ใช้สวน ~550 คน/วัน`
+        }
+      }
+    ];
+
+    const ECO_ORBS = [
+      { id: `orb-1`, x: -6, z: 16, text: `ข้อมูลเมือง: สะพานเชื่อมชุมชน 86 ชุมชนกับสวนภิรมย์ธาร (~21 ไร่)` },
+      { id: `orb-2`, x: 15, z: -4, text: `CCTV มากกว่า 32 จุด ดูแลความปลอดภัยทั่วพื้นที่ริมแม่น้ำวัง` },
+      { id: `orb-3`, x: 22, z: 12, text: `4 โซนกิจกรรม: ตลาดและลานกิจกรรม • วัฒนธรรม • สุขภาพ • กีฬา/เยาวชน` },
+      { id: `orb-4`, x: -14, z: -12, text: `ฝายพับได้ (Flexible Flow) ช่วยบริหารจัดการน้ำหลากและน้ำแล้งอย่างยืดหยุ่น` },
+      { id: `orb-5`, x: 4, z: 16, text: `ฟิสิกส์น่ารู้: ระยะทาง (Distance) ขึ้นกับเส้นทาง แต่การกระจัด (Displacement) วัดเป็นเส้นตรง!` },
+      { id: `orb-6`, x: 18, z: -26, text: `เยาวชนลำปางสื่อสารข้อมูลน้ำวังผ่าน QR Code และ WebGIS` }
+    ];
+
+    // =========================================================================
+    // 2. WEB AUDIO API SOUND ENGINE (BGM & SFX)
+    // =========================================================================
+    const SoundEngine = {
+      ctx: null,
+      muted: false,
+      bgmTimer: null,
+      bgmStep: 0,
+      lastFootstepTime: 0,
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === `suspended`) {
+          this.ctx.resume().catch(function() {});
+        }
+        if (!this.bgmTimer && !this.muted) {
+          this.startBGM();
+        }
+      },
+
+      setMuted(m) {
+        this.muted = m;
+        if (m) {
+          this.stopBGM();
+        } else {
+          this.init();
+          this.startBGM();
+        }
+      },
+
+      playTone(freq, duration, type, gainVal, delay) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime + (delay || 0);
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type || `sine`;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal || 0.08, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      },
+
+      playFootstep(isRun) {
+        const nowMs = performance.now();
+        const interval = isRun ? 230 : 360;
+        if (nowMs - this.lastFootstepTime < interval) return;
+        this.lastFootstepTime = nowMs;
+        this.playTone(isRun ? 145 : 115, 0.06, `triangle`, 0.035, 0);
+      },
+
+      playPickup() {
+        this.playTone(523.25, 0.14, `sine`, 0.11, 0);
+        this.playTone(659.25, 0.16, `sine`, 0.11, 0.07);
+        this.playTone(783.99, 0.22, `triangle`, 0.12, 0.14);
+      },
+
+      playDeliver() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 0.26, `triangle`, 0.12, idx * 0.08);
+        });
+      },
+
+      playCoin() {
+        this.playTone(880, 0.12, `sine`, 0.09, 0);
+        this.playTone(1318.5, 0.2, `sine`, 0.09, 0.06);
+      },
+
+      playQuizCorrect() {
+        this.playTone(587.33, 0.15, `triangle`, 0.12, 0);
+        this.playTone(739.99, 0.15, `triangle`, 0.12, 0.09);
+        this.playTone(880, 0.28, `triangle`, 0.14, 0.18);
+      },
+
+      playQuizWrong() {
+        this.playTone(260, 0.18, `sawtooth`, 0.05, 0);
+        this.playTone(210, 0.24, `sawtooth`, 0.05, 0.12);
+      },
+
+      startBGM() {
+        if (this.bgmTimer || this.muted) return;
+        // Gentle pentatonic melody (C D E G A C5 D5 E5)
+        const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+        const pattern = [0, 2, 3, 5, 4, 3, 2, 1, 0, 3, 4, 5, 7, 5, 4, 3];
+        this.bgmTimer = setInterval(() => {
+          if (this.muted || !this.ctx || this.ctx.state !== `running`) return;
+          const noteIdx = pattern[this.bgmStep % pattern.length];
+          const freq = scale[noteIdx];
+          this.playTone(freq, 0.42, `sine`, 0.028, 0);
+          if (this.bgmStep % 4 === 0) {
+            this.playTone(freq * 0.5, 0.7, `triangle`, 0.02, 0);
+          }
+          this.bgmStep++;
+        }, 480);
+      },
+
+      stopBGM() {
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+    };
+
+    // =========================================================================
+    // 3. GAME STATE & PERSISTENCE (via window.notebookAppApi)
+    // =========================================================================
+    const gameState = {
+      currentLevel: 0,
+      completedLevels: [],
+      collectedOrbs: [],
+      score: 0,
+      carrying: false,
+      totalSessionDistance: 0,
+      // Per-level real-time physics
+      levelStartPos: { x: -15, z: 6 },
+      levelDistance: 0,
+      levelElapsed: 0,
+      currentSpeed: 0,
+      displacement: 0,
+      dispAngle: 0,
+      timerRunning: false,
+      paused: true,
+      soundMuted: false,
+      virtualControlsForce: false,
+      touchRunActive: false
+    };
+
+    async function saveGameState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState({
+            currentLevel: gameState.currentLevel,
+            completedLevels: gameState.completedLevels,
+            collectedOrbs: gameState.collectedOrbs,
+            score: gameState.score,
+            totalSessionDistance: Number(gameState.totalSessionDistance.toFixed(1)),
+            soundMuted: gameState.soundMuted
+          });
+        }
+      } catch (err) {
+        // Safe fallback inside sandbox
+      }
+    }
+
+    async function loadGameState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (typeof saved.currentLevel === `number` && saved.currentLevel >= 0 && saved.currentLevel < MISSIONS.length) {
+              gameState.currentLevel = saved.currentLevel;
+            }
+            if (Array.isArray(saved.completedLevels)) {
+              gameState.completedLevels = saved.completedLevels;
+            }
+            if (Array.isArray(saved.collectedOrbs)) {
+              gameState.collectedOrbs = saved.collectedOrbs;
+            }
+            if (typeof saved.score === `number`) {
+              gameState.score = saved.score;
+            }
+            if (typeof saved.totalSessionDistance === `number`) {
+              gameState.totalSessionDistance = saved.totalSessionDistance;
+            }
+            if (typeof saved.soundMuted === `boolean`) {
+              gameState.soundMuted = saved.soundMuted;
+              SoundEngine.setMuted(saved.soundMuted);
+              updateSoundIcon();
+            }
+          }
+        }
+      } catch (err) {
+        // Ignore if unavailable
+      }
+    }
+
+    // =========================================================================
+    // 4. THREE.JS 3D WORLD, RIVER, WEIR, PARK, BRIDGE & CUTE STUDENT
+    // =========================================================================
+    let scene, camera, renderer;
+    let playerGroup, bodyGroup, headGroup, leftArm, rightArm, leftLeg, rightLeg, carryAnchor, carriedBoxMesh;
+    let waterMesh, waterBasePos, weirGates = [], clouds = [], dustParticles = [];
+    let pickupMarkerGroup, deliverMarkerGroup, orbMeshes = [];
+    let greenMarketLights = [], waterStatusOrbMat;
+    let colliders = [];
+
+    const playerPos = new THREE.Vector3(-15, 0, 6);
+    let playerRotY = 0;
+    let walkPhase = 0;
+    let cameraYaw = 0.25;
+    let cameraPitch = 0.48;
+    let cameraDist = 20;
+
+    // Input state
+    const keys = {};
+    const joyVec = { x: 0, y: 0 };
+    let isDraggingCamera = false;
+    let lastPointerX = 0, lastPointerY = 0;
+
+    function initThreeWorld() {
+      const canvas = document.getElementById(`game-canvas`);
+      if (!canvas || typeof THREE === `undefined`) return;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xdbeff6);
+      scene.fog = new THREE.FogExp2(0xdbeff6, 0.0068);
+
+      camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 220);
+
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: `high-performance` });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      // Lights
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x99cfa8, 0.95);
+      hemi.position.set(0, 40, 0);
+      scene.add(hemi);
+
+      const sun = new THREE.DirectionalLight(0xfff7e6, 1.15);
+      sun.position.set(28, 42, 22);
+      sun.castShadow = true;
+      sun.shadow.mapSize.width = 2048;
+      sun.shadow.mapSize.height = 2048;
+      sun.shadow.camera.near = 5;
+      sun.shadow.camera.far = 130;
+      const d = 48;
+      sun.shadow.camera.left = -d;
+      sun.shadow.camera.right = d;
+      sun.shadow.camera.top = d;
+      sun.shadow.camera.bottom = -d;
+      sun.shadow.bias = -0.0008;
+      scene.add(sun);
+
+      buildEnvironment();
+      buildWeirAndBridge();
+      buildBuildingsAndMarket();
+      buildCuteStudent();
+      buildMarkersAndOrbs();
+
+      // Mouse drag camera orbit + zoom
+      canvas.addEventListener(`pointerdown`, function(e) {
+        SoundEngine.init();
+        if (e.target !== canvas) return;
+        isDraggingCamera = true;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+      });
+      window.addEventListener(`pointermove`, function(e) {
+        if (!isDraggingCamera) return;
+        const dx = e.clientX - lastPointerX;
+        const dy = e.clientY - lastPointerY;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        cameraYaw -= dx * 0.006;
+        cameraPitch = Math.max(0.22, Math.min(1.05, cameraPitch + dy * 0.005));
+      });
+      window.addEventListener(`pointerup`, function() {
+        isDraggingCamera = false;
+      });
+      canvas.addEventListener(`wheel`, function(e) {
+        cameraDist = Math.max(12, Math.min(34, cameraDist + e.deltaY * 0.015));
+      }, { passive: true });
+
+      window.addEventListener(`resize`, onWindowResize);
+    }
+
+    function onWindowResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function addCollider(x, z, r) {
+      colliders.push({ x: x, z: z, r: r });
+    }
+
+    function buildEnvironment() {
+      // Riverbed
+      const bedGeo = new THREE.PlaneGeometry(140, 140);
+      const bedMat = new THREE.MeshLambertMaterial({ color: 0x165b6d });
+      const bed = new THREE.Mesh(bedGeo, bedMat);
+      bed.rotation.x = -Math.PI / 2;
+      bed.position.y = -1.6;
+      scene.add(bed);
+
+      // Animated Wang River surface
+      const waterGeo = new THREE.PlaneGeometry(24, 130, 18, 64);
+      const waterMat = new THREE.MeshPhongMaterial({
+        color: 0x2a9d8f,
+        emissive: 0x0b3c5d,
+        emissiveIntensity: 0.2,
+        shininess: 85,
+        transparent: true,
+        opacity: 0.88,
+        flatShading: true
+      });
+      waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.rotation.x = -Math.PI / 2;
+      waterMesh.position.y = -0.55;
+      waterBasePos = waterGeo.attributes.position.array.slice();
+      scene.add(waterMesh);
+
+      // Left Bank (West: Community & Municipal Center) & Right Bank (East: Phiromthan Park & Market)
+      const grassMatWest = new THREE.MeshLambertMaterial({ color: 0x8fd19e });
+      const grassMatEast = new THREE.MeshLambertMaterial({ color: 0x7bc98d });
+
+      const bankWest = new THREE.Mesh(new THREE.BoxGeometry(50, 1.4, 130), grassMatWest);
+      bankWest.position.set(-36, -0.7, 0);
+      bankWest.receiveShadow = true;
+      scene.add(bankWest);
+
+      const bankEast = new THREE.Mesh(new THREE.BoxGeometry(50, 1.4, 130), grassMatEast);
+      bankEast.position.set(36, -0.7, 0);
+      bankEast.receiveShadow = true;
+      scene.add(bankEast);
+
+      // Riverside Walkways (1.5km promenade simulation)
+      const pathMat = new THREE.MeshLambertMaterial({ color: 0xf4ede2 });
+      const westWalk = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.08, 90), pathMat);
+      westWalk.position.set(-13.6, 0.04, 0);
+      westWalk.receiveShadow = true;
+      scene.add(westWalk);
+
+      const eastWalk = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.08, 90), pathMat);
+      eastWalk.position.set(13.8, 0.04, 0);
+      eastWalk.receiveShadow = true;
+      scene.add(eastWalk);
+
+      // Riverside stone trim + CCTV poles (representing 32+ CCTV points)
+      const trimMat = new THREE.MeshLambertMaterial({ color: 0xdce3e6 });
+      const westTrim = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.35, 90), trimMat);
+      westTrim.position.set(-11.1, 0.15, 0);
+      scene.add(westTrim);
+
+      const eastTrim = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.35, 90), trimMat);
+      eastTrim.position.set(11.1, 0.15, 0);
+      scene.add(eastTrim);
+
+      // CCTV + Solar Lamps along promenade
+      const poleMat = new THREE.MeshLambertMaterial({ color: 0x0b3c5d });
+      const lampBulbMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
+      const cctvLedMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+      for (let z = -34; z <= 34; z += 17) {
+        [-12.2, 12.2].forEach((xPos) => {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 4.2, 8), poleMat);
+          pole.position.set(xPos, 2.1, z);
+          pole.castShadow = true;
+          scene.add(pole);
+
+          const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), lampBulbMat);
+          lamp.position.set(xPos, 4.2, z);
+          scene.add(lamp);
+
+          const led = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.24), cctvLedMat);
+          led.position.set(xPos + (xPos < 0 ? 0.2 : -0.2), 3.6, z);
+          scene.add(led);
+        });
+      }
+
+      // Cute stylized trees & bushes
+      const treePositions = [
+        [-26, -32], [-27, -14], [-26, 14], [-27, 32],
+        [27, -32], [28, -10], [28, 12], [27, 34],
+        [17, -28], [17, -10], [17, 16], [-22, 32]
+      ];
+      treePositions.forEach((p, i) => {
+        createCuteTree(p[0], p[1], i % 2 === 0 ? 0x2a9d8f : 0x4caf50);
+        addCollider(p[0], p[1], 1.1);
+      });
+
+      // Fluffy low-poly clouds
+      const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      for (let i = 0; i < 8; i++) {
+        const cg = new THREE.Group();
+        for (let b = 0; b < 3; b++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(1.6 + (b === 1 ? 0.6 : 0), 8, 8), cloudMat);
+          puff.position.x = (b - 1) * 1.7;
+          puff.position.y = b === 1 ? 0.5 : 0;
+          cg.add(puff);
+        }
+        cg.position.set(-40 + i * 12, 22 + (i % 3) * 3, -35 + (i % 4) * 20);
+        scene.add(cg);
+        clouds.push(cg);
+      }
+    }
+
+    function createCuteTree(x, z, leafColor) {
+      const tg = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.45, 2.2, 8),
+        new THREE.MeshLambertMaterial({ color: 0x8d5b4c })
+      );
+      trunk.position.y = 1.1;
+      trunk.castShadow = true;
+      tg.add(trunk);
+
+      const crown1 = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.7, 1),
+        new THREE.MeshLambertMaterial({ color: leafColor, flatShading: true })
+      );
+      crown1.position.y = 2.9;
+      crown1.castShadow = true;
+      tg.add(crown1);
+
+      const crown2 = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.2, 1),
+        new THREE.MeshLambertMaterial({ color: 0x81c784, flatShading: true })
+      );
+      crown2.position.set(0.5, 3.8, 0.3);
+      crown2.castShadow = true;
+      tg.add(crown2);
+
+      tg.position.set(x, 0, z);
+      scene.add(tg);
+    }
+
+    function buildWeirAndBridge() {
+      // 1. Collapsible Weir (ฝายพับได้ Flexible Flow) at z = -12
+      const concreteMat = new THREE.MeshLambertMaterial({ color: 0xe6ecee });
+      const gateMat = new THREE.MeshLambertMaterial({ color: 0xe76f51 });
+      const deckMat = new THREE.MeshLambertMaterial({ color: 0xf4ede2 });
+
+      // Weir service catwalk across river so player can also walk across it!
+      const weirDeck = new THREE.Mesh(new THREE.BoxGeometry(24, 0.35, 3.2), deckMat);
+      weirDeck.position.set(0, 0.15, -12);
+      weirDeck.receiveShadow = true;
+      weirDeck.castShadow = true;
+      scene.add(weirDeck);
+
+      // Weir piers & articulated gates
+      for (let x = -9; x <= 9; x += 4.5) {
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.0, 4.2), concreteMat);
+        pier.position.set(x, -0.2, -12);
+        pier.castShadow = true;
+        scene.add(pier);
+
+        if (x < 9) {
+          const gate = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.3, 0.25), gateMat);
+          gate.position.set(x + 2.25, -0.4, -10.8);
+          gate.rotation.x = 0.35;
+          scene.add(gate);
+          weirGates.push(gate);
+        }
+      }
+
+      // Water quality sensor buoy next to weir
+      const buoyPost = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 2.2, 8), concreteMat);
+      buoyPost.position.set(0, 1.1, -13.3);
+      scene.add(buoyPost);
+      waterStatusOrbMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+      const sensorOrb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 12), waterStatusOrbMat);
+      sensorOrb.position.set(0, 2.35, -13.3);
+      scene.add(sensorOrb);
+      createFloatingSign(`ฝายพับได้ (Flexible Flow)`, 0, 4.1, -12, `#0b3c5d`);
+
+      // 2. White Arch Bridge (Ratchadaphisek-inspired) at z = +16
+      const bridgeGroup = new THREE.Group();
+      const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const roadMat = new THREE.MeshLambertMaterial({ color: 0x455a64 });
+
+      // Segmented arched deck from x=-12.5 to +12.5
+      const segs = 12;
+      for (let i = 0; i < segs; i++) {
+        const t1 = -1 + (2 * i) / segs;
+        const t2 = -1 + (2 * (i + 1)) / segs;
+        const xm = ((t1 + t2) / 2) * 12.5;
+        const y1 = 1.4 * Math.cos((t1 * Math.PI) / 2);
+        const y2 = 1.4 * Math.cos((t2 * Math.PI) / 2);
+        const ym = (y1 + y2) / 2;
+        const slope = Math.atan2(y2 - y1, (25 / segs));
+        const segLen = Math.hypot(25 / segs, y2 - y1) + 0.12;
+
+        const deckSeg = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.35, 5.2), roadMat);
+        deckSeg.position.set(xm, ym, 16);
+        deckSeg.rotation.z = slope;
+        deckSeg.receiveShadow = true;
+        deckSeg.castShadow = true;
+        bridgeGroup.add(deckSeg);
+      }
+
+      // Iconic White Arches on front & back of bridge
+      [-2.4, 2.4].forEach((zOff) => {
+        const arch = new THREE.Mesh(
+          new THREE.TorusGeometry(6.8, 0.32, 8, 24, Math.PI),
+          whiteMat
+        );
+        arch.position.set(0, 0.4, 16 + zOff);
+        arch.castShadow = true;
+        bridgeGroup.add(arch);
+
+        // Pillars
+        [-7, 7].forEach((px) => {
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3.2, 0.8), whiteMat);
+          pillar.position.set(px, 1.2, 16 + zOff);
+          pillar.castShadow = true;
+          bridgeGroup.add(pillar);
+        });
+      });
+
+      scene.add(bridgeGroup);
+      createFloatingSign(`สะพานข้ามแม่น้ำวัง`, 0, 6.2, 16, `#0b3c5d`);
+    }
+
+    function createFloatingSign(text, x, y, z, bgHex) {
+      const c = document.createElement(`canvas`);
+      c.width = 512;
+      c.height = 112;
+      const ctx = c.getContext(`2d`);
+      if (!ctx) return;
+
+      // Pill background
+      ctx.fillStyle = bgHex || `#0b3c5d`;
+      ctx.beginPath();
+      ctx.roundRect(12, 16, 488, 80, 40);
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = `#ffffff`;
+      ctx.stroke();
+
+      ctx.fillStyle = `#ffffff`;
+      ctx.font = `700 32px 'Kanit', 'Noto Sans Thai', sans-serif`;
+      ctx.textAlign = `center`;
+      ctx.textBaseline = `middle`;
+      ctx.fillText(text, 256, 56);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.position.set(x, y, z);
+      sprite.scale.set(6.4, 1.4, 1);
+      scene.add(sprite);
+    }
+
+    function buildBuildingsAndMarket() {
+      // West Bank: 1) Community Coordination Center (x=-22, z=24)
+      createCuteBuilding(-23, 24, 5.5, 3.6, 5.5, 0xffffff, 0xe76f51, `ศูนย์ 86 ชุมชน`);
+      addCollider(-23, 24, 3.3);
+
+      // 2) Municipal GIS & Data Hub (x=-23, z=5)
+      createCuteBuilding(-23, 5, 5.5, 4.0, 5.0, 0xf2f8fa, 0x0b3c5d, `ศูนย์ข้อมูล GIS`);
+      addCollider(-23, 5, 3.2);
+
+      // 3) Participatory Fund Office (x=-22, z=-5)
+      createCuteBuilding(-22, -5, 4.8, 3.4, 4.8, 0xffffff, 0xd97706, `กองทุนรักษ์น้ำวัง`);
+      addCollider(-22, -5, 2.9);
+
+      // 4) Joint Platform Pavilion (x=-23, z=-23)
+      createCuteBuilding(-23, -23, 6.0, 3.8, 6.0, 0xffffff, 0x2a9d8f, `ศาลาคณะทำงานร่วม`);
+      addCollider(-23, -23, 3.5);
+
+      // East Bank: Phiromthan Park (4 Zones)
+      // Zone 1: Youth & Sports WebGIS Zone (x=23, z=-20)
+      createCuteBuilding(24, -20, 5.6, 3.5, 5.6, 0xffffff, 0x2a9d8f, `โซนกีฬา & WebGIS`);
+      addCollider(24, -20, 3.3);
+
+      // Zone 2: Governance & Shared Rules Post (x=18, z=4)
+      createCuteBuilding(20, 4, 4.2, 3.0, 4.2, 0xffffff, 0x0b3c5d, `จุดกติการิมน้ำ`);
+      addCollider(20, 4, 2.6);
+
+      // Zone 3: Culture Zone — Cute Lampang Horse Carriage Monument (x=21, z=-6)
+      createHorseCarriage(21, -6);
+      addCollider(21, -6, 2.0);
+      createFloatingSign(`โซนวัฒนธรรม • รถม้าลำปาง`, 21, 3.6, -6, `#e76f51`);
+
+      // Zone 4: Kad Suan Phiromthan Green Market (x=22..26, z=18..30)
+      const tentColors = [0xe76f51, 0x2a9d8f, 0xf4a261, 0x0b3c5d];
+      let idx = 0;
+      for (let z = 18; z <= 30; z += 6) {
+        createMarketStall(25, z, tentColors[idx % tentColors.length]);
+        addCollider(25, z, 1.8);
+        idx++;
+      }
+      createFloatingSign(`กาดสวนภิรมย์ธาร (~140 ร้าน)`, 25, 4.8, 24, `#1b766b`);
+    }
+
+    function createCuteBuilding(x, z, w, h, d, wallCol, roofCol, label) {
+      const g = new THREE.Group();
+      const walls = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshLambertMaterial({ color: wallCol })
+      );
+      walls.position.y = h / 2;
+      walls.castShadow = true;
+      walls.receiveShadow = true;
+      g.add(walls);
+
+      // Lanna-inspired pitched cute roof
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2.1, 4),
+        new THREE.MeshLambertMaterial({ color: roofCol, flatShading: true })
+      );
+      roof.position.y = h + 1.0;
+      roof.rotation.y = Math.PI / 4;
+      roof.castShadow = true;
+      g.add(roof);
+
+      // Cute door facing the river
+      const door = new THREE.Mesh(
+        new THREE.BoxGeometry(0.15, 1.8, 1.2),
+        new THREE.MeshLambertMaterial({ color: 0x0b3c5d })
+      );
+      door.position.set(x < 0 ? w / 2 + 0.02 : -w / 2 - 0.02, 0.9, 0);
+      g.add(door);
+
+      g.position.set(x, 0, z);
+      scene.add(g);
+
+      if (label) {
+        createFloatingSign(label, x, h + 3.2, z, `#0b3c5d`);
+      }
+    }
+
+    function createMarketStall(x, z, roofCol) {
+      const sg = new THREE.Group();
+      const table = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 0.9, 3.2),
+        new THREE.MeshLambertMaterial({ color: 0xf4ede2 })
+      );
+      table.position.y = 0.45;
+      table.castShadow = true;
+      sg.add(table);
+
+      const canopy = new THREE.Mesh(
+        new THREE.ConeGeometry(2.3, 1.2, 4),
+        new THREE.MeshLambertMaterial({ color: roofCol, flatShading: true })
+      );
+      canopy.position.y = 2.6;
+      canopy.rotation.y = Math.PI / 4;
+      canopy.castShadow = true;
+      sg.add(canopy);
+
+      // Green Market light bulb (turns bright emerald when Level 4 completes)
+      const lightMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), lightMat);
+      bulb.position.set(-1.1, 2.0, 0);
+      sg.add(bulb);
+      greenMarketLights.push(lightMat);
+
+      sg.position.set(x, 0, z);
+      scene.add(sg);
+    }
+
+    function createHorseCarriage(x, z) {
+      const cg = new THREE.Group();
+      // Pedestal
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.0, 0.4, 16), new THREE.MeshLambertMaterial({ color: 0xf4ede2 }));
+      base.position.y = 0.2;
+      cg.add(base);
+      // Carriage body (Lampang orange)
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.1, 1.5), new THREE.MeshLambertMaterial({ color: 0xe76f51 }));
+      cab.position.set(0, 1.2, -0.3);
+      cab.castShadow = true;
+      cg.add(cab);
+      // Cute white pony
+      const horse = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, 1.1), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+      horse.position.set(0, 1.0, 0.9);
+      horse.castShadow = true;
+      cg.add(horse);
+      cg.position.set(x, 0, z);
+      scene.add(cg);
+    }
+
+    function buildCuteStudent() {
+      playerGroup = new THREE.Group();
+      bodyGroup = new THREE.Group();
+      playerGroup.add(bodyGroup);
+
+      // Torso (White student shirt)
+      const torso = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 0.85, 0.48),
+        new THREE.MeshLambertMaterial({ color: 0xffffff })
+      );
+      torso.position.y = 1.15;
+      torso.castShadow = true;
+      bodyGroup.add(torso);
+
+      // Navy collar/tie
+      const tie = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.45, 0.08),
+        new THREE.MeshLambertMaterial({ color: 0x0b3c5d })
+      );
+      tie.position.set(0, 1.22, 0.25);
+      bodyGroup.add(tie);
+
+      // Cute orange backpack
+      const pack = new THREE.Mesh(
+        new THREE.BoxGeometry(0.58, 0.65, 0.28),
+        new THREE.MeshLambertMaterial({ color: 0xe76f51 })
+      );
+      pack.position.set(0, 1.18, -0.34);
+      pack.castShadow = true;
+      bodyGroup.add(pack);
+
+      // Shorts / Skirt (Navy)
+      const hips = new THREE.Mesh(
+        new THREE.BoxGeometry(0.72, 0.36, 0.46),
+        new THREE.MeshLambertMaterial({ color: 0x0b3c5d })
+      );
+      hips.position.y = 0.62;
+      hips.castShadow = true;
+      bodyGroup.add(hips);
+
+      // Head
+      headGroup = new THREE.Group();
+      headGroup.position.set(0, 1.88, 0);
+      bodyGroup.add(headGroup);
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.42, 16, 16),
+        new THREE.MeshLambertMaterial({ color: 0xffd7ba })
+      );
+      head.castShadow = true;
+      headGroup.add(head);
+
+      // Hair + Volunteer Cap (Teal)
+      const capDome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.44, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        new THREE.MeshLambertMaterial({ color: 0x2a9d8f })
+      );
+      capDome.position.y = 0.06;
+      headGroup.add(capDome);
+
+      const capBrim = new THREE.Mesh(
+        new THREE.BoxGeometry(0.52, 0.06, 0.36),
+        new THREE.MeshLambertMaterial({ color: 0x0b3c5d })
+      );
+      capBrim.position.set(0, 0.14, 0.36);
+      headGroup.add(capBrim);
+
+      // Eyes
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0b3c5d });
+      [-0.14, 0.14].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), eyeMat);
+        eye.position.set(ex, 0.0, 0.38);
+        headGroup.add(eye);
+      });
+
+      // Limbs with proper shoulder/hip pivots
+      const skinMat = new THREE.MeshLambertMaterial({ color: 0xffd7ba });
+      const shoeMat = new THREE.MeshLambertMaterial({ color: 0x263238 });
+
+      leftArm = new THREE.Group();
+      leftArm.position.set(-0.48, 1.48, 0);
+      const laMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.65, 0.22), skinMat);
+      laMesh.position.y = -0.28;
+      laMesh.castShadow = true;
+      leftArm.add(laMesh);
+      bodyGroup.add(leftArm);
+
+      rightArm = new THREE.Group();
+      rightArm.position.set(0.48, 1.48, 0);
+      const raMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.65, 0.22), skinMat);
+      raMesh.position.y = -0.28;
+      raMesh.castShadow = true;
+      rightArm.add(raMesh);
+      bodyGroup.add(rightArm);
+
+      leftLeg = new THREE.Group();
+      leftLeg.position.set(-0.2, 0.52, 0);
+      const llMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 0.24), skinMat);
+      llMesh.position.y = -0.22;
+      const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.32), shoeMat);
+      lShoe.position.set(0, -0.46, 0.04);
+      leftLeg.add(llMesh, lShoe);
+      bodyGroup.add(leftLeg);
+
+      rightLeg = new THREE.Group();
+      rightLeg.position.set(0.2, 0.52, 0);
+      const rlMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 0.24), skinMat);
+      rlMesh.position.y = -0.22;
+      const rShoe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.32), shoeMat);
+      rShoe.position.set(0, -0.46, 0.04);
+      rightLeg.add(rlMesh, rShoe);
+      bodyGroup.add(rightLeg);
+
+      // Carry Anchor (in front of student chest)
+      carryAnchor = new THREE.Group();
+      carryAnchor.position.set(0, 1.25, 0.62);
+      bodyGroup.add(carryAnchor);
+
+      carriedBoxMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 0.56, 0.68),
+        new THREE.MeshLambertMaterial({ color: 0xe76f51 })
+      );
+      carriedBoxMesh.castShadow = true;
+      carriedBoxMesh.visible = false;
+      carryAnchor.add(carriedBoxMesh);
+
+      scene.add(playerGroup);
+    }
+
+    function buildMarkersAndOrbs() {
+      // Pickup Zone Marker (Orange Glowing Ring + Floating Crate)
+      pickupMarkerGroup = new THREE.Group();
+      const pRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.4, 2.0, 28),
+        new THREE.MeshBasicMaterial({ color: 0xe76f51, side: THREE.DoubleSide })
+      );
+      pRing.rotation.x = -Math.PI / 2;
+      pRing.position.y = 0.08;
+      pickupMarkerGroup.add(pRing);
+
+      const pCrate = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 0.85, 0.95),
+        new THREE.MeshLambertMaterial({ color: 0xe76f51 })
+      );
+      pCrate.position.y = 1.1;
+      pCrate.castShadow = true;
+      pCrate.name = `floatingCrate`;
+      pickupMarkerGroup.add(pCrate);
+      scene.add(pickupMarkerGroup);
+
+      // Delivery Zone Marker (Teal Glowing Beacon Ring + Pillar)
+      deliverMarkerGroup = new THREE.Group();
+      const dRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.6, 2.25, 28),
+        new THREE.MeshBasicMaterial({ color: 0x2a9d8f, side: THREE.DoubleSide })
+      );
+      dRing.rotation.x = -Math.PI / 2;
+      dRing.position.y = 0.08;
+      deliverMarkerGroup.add(dRing);
+
+      const dBeam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.9, 5.5, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x2a9d8f, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+      );
+      dBeam.position.y = 2.8;
+      deliverMarkerGroup.add(dBeam);
+      scene.add(deliverMarkerGroup);
+
+      // Bonus Data/Eco Orbs
+      ECO_ORBS.forEach((orb) => {
+        const mesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.55, 0),
+          new THREE.MeshPhongMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.35, shininess: 90 })
+        );
+        mesh.position.set(orb.x, getTerrainHeight(orb.x, orb.z) + 1.1, orb.z);
+        mesh.userData = orb;
+        scene.add(mesh);
+        orbMeshes.push(mesh);
+      });
+    }
+
+    function getTerrainHeight(x, z) {
+      // On White Arch Bridge (z in [13, 19], x in [-12.5, 12.5])
+      if (z >= 13.0 && z <= 19.0 && Math.abs(x) <= 12.5) {
+        const t = x / 12.5;
+        return 1.4 * Math.cos((t * Math.PI) / 2) + 0.18;
+      }
+      // On Weir Catwalk (z in [-13.6, -10.4], x in [-12.5, 12.5])
+      if (z >= -13.6 && z <= -10.4 && Math.abs(x) <= 12.5) {
+        return 0.32;
+      }
+      return 0;
+    }
+
+    // =========================================================================
+    // 5. MISSION FLOW, PHYSICS UPDATE & MINIMAP
+    // =========================================================================
+    function loadLevel(idx, preserveToast) {
+      gameState.currentLevel = idx;
+      gameState.carrying = false;
+      gameState.levelDistance = 0;
+      gameState.levelElapsed = 0;
+      gameState.currentSpeed = 0;
+      gameState.displacement = 0;
+
+      const m = MISSIONS[idx];
+      playerPos.set(m.spawnPos.x, getTerrainHeight(m.spawnPos.x, m.spawnPos.z), m.spawnPos.z);
+      gameState.levelStartPos = { x: m.spawnPos.x, z: m.spawnPos.z };
+      playerRotY = 0;
+
+      if (carriedBoxMesh) {
+        carriedBoxMesh.visible = false;
+        carriedBoxMesh.material.color.setHex(m.itemColor);
+      }
+
+      if (pickupMarkerGroup) {
+        const py = getTerrainHeight(m.pickupPos.x, m.pickupPos.z);
+        pickupMarkerGroup.position.set(m.pickupPos.x, py, m.pickupPos.z);
+        pickupMarkerGroup.visible = true;
+        const fc = pickupMarkerGroup.getObjectByName(`floatingCrate`);
+        if (fc) fc.material.color.setHex(m.itemColor);
+      }
+
+      if (deliverMarkerGroup) {
+        const dy = getTerrainHeight(m.deliverPos.x, m.deliverPos.z);
+        deliverMarkerGroup.position.set(m.deliverPos.x, dy, m.deliverPos.z);
+      }
+
+      // Sync orb visibility with collectedOrbs
+      orbMeshes.forEach((om) => {
+        om.visible = !gameState.collectedOrbs.includes(om.userData.id);
+      });
+
+      // Update world visual feedback based on completed levels
+      updateWorldVisuals();
+      updateHUD();
+      if (!preserveToast) {
+        showToast(`เริ่มภารกิจ [${m.code}]: ${m.title}`);
+      }
+    }
+
+    function updateWorldVisuals() {
+      // Water quality orb turns green if Level A (index 1) is done
+      if (waterStatusOrbMat) {
+        const aDone = gameState.completedLevels.includes(1);
+        waterStatusOrbMat.color.setHex(aDone ? 0x10b981 : 0xf59e0b);
+      }
+      // Green market bulbs glow bright teal-emerald if Level G (index 3) is done
+      const gDone = gameState.completedLevels.includes(3);
+      greenMarketLights.forEach((mat) => {
+        mat.color.setHex(gDone ? 0x34d399 : 0xfde68a);
+      });
+    }
+
+    function updateHUD() {
+      const m = MISSIONS[gameState.currentLevel];
+      const kickerEl = document.getElementById(`mission-kicker`);
+      const titleEl = document.getElementById(`mission-title`);
+      const descEl = document.getElementById(`mission-desc`);
+      const carryEl = document.getElementById(`mission-carry-status`);
+      const scoreEl = document.getElementById(`hud-score`);
+
+      if (kickerEl) {
+        kickerEl.textContent = m.kicker;
+        kickerEl.classList.toggle(`is-carrying`, gameState.carrying);
+      }
+      if (titleEl) titleEl.textContent = m.title;
+      if (descEl) descEl.textContent = gameState.carrying ? m.deliverDesc : m.pickupDesc;
+      if (carryEl) {
+        carryEl.textContent = gameState.carrying
+          ? `กำลังขนส่ง: ${m.itemName}`
+          : `สถานะ: มือเปล่า (เดินไปที่จุดสีส้ม)`;
+      }
+      if (scoreEl) scoreEl.textContent = String(gameState.score);
+
+      // Stepper nodes
+      const nodes = document.querySelectorAll(`.wang-node`);
+      nodes.forEach((node, idx) => {
+        node.classList.remove(`is-active`, `is-done`);
+        if (idx === gameState.currentLevel) {
+          node.classList.add(`is-active`);
+        } else if (gameState.completedLevels.includes(idx)) {
+          node.classList.add(`is-done`);
+        }
+      });
+    }
+
+    function updatePhysicsHUD() {
+      const distEl = document.getElementById(`phys-distance`);
+      const dispEl = document.getElementById(`phys-displacement`);
+      const speedEl = document.getElementById(`phys-speed`);
+      const timeEl = document.getElementById(`phys-time`);
+      const targetDistEl = document.getElementById(`mission-target-dist`);
+
+      if (distEl) distEl.textContent = `${gameState.levelDistance.toFixed(1)} ม.`;
+      if (dispEl) dispEl.textContent = `${gameState.displacement.toFixed(1)} ม.`;
+      if (speedEl) speedEl.textContent = `${gameState.currentSpeed.toFixed(1)} ม./วิ`;
+      if (timeEl) {
+        const mins = Math.floor(gameState.levelElapsed / 60);
+        const secs = (gameState.levelElapsed % 60).toFixed(1).padStart(4, `0`);
+        timeEl.textContent = `${String(mins).padStart(2, `0`)}:${secs}`;
+      }
+
+      const m = MISSIONS[gameState.currentLevel];
+      const target = gameState.carrying ? m.deliverPos : m.pickupPos;
+      const distToTarget = Math.hypot(playerPos.x - target.x, playerPos.z - target.z);
+      if (targetDistEl) {
+        targetDistEl.textContent = `${gameState.carrying ? `ถึงจุดส่ง` : `ถึงจุดรับ`}: ${distToTarget.toFixed(1)} ม.`;
+      }
+
+      // Context action button
+      const actBtn = document.getElementById(`action-prompt-btn`);
+      const actText = document.getElementById(`action-prompt-text`);
+      if (actBtn && actText) {
+        if (distToTarget <= 3.3) {
+          actBtn.style.display = `inline-flex`;
+          if (gameState.carrying) {
+            actBtn.classList.add(`is-deliver`);
+            actText.textContent = `กด E / Space เพื่อส่งมอบ "${m.itemName}"`;
+          } else {
+            actBtn.classList.remove(`is-deliver`);
+            actText.textContent = `กด E / Space เพื่อหยิบ "${m.itemName}"`;
+          }
+        } else {
+          actBtn.style.display = `none`;
+        }
+      }
+    }
+
+    function drawMinimap() {
+      const canvas = document.getElementById(`minimap-canvas`);
+      if (!canvas) return;
+      const ctx = canvas.getContext(`2d`);
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Map world x in [-34, 34], z in [-34, 34] to [0, w]
+      const toMapX = (wx) => ((wx + 34) / 68) * w;
+      const toMapY = (wz) => ((wz + 34) / 68) * h;
+
+      // West & East banks
+      ctx.fillStyle = `#e8f5e9`;
+      ctx.fillRect(0, 0, w, h);
+
+      // Wang River
+      ctx.fillStyle = `#2a9d8f`;
+      ctx.fillRect(toMapX(-11), 0, toMapX(11) - toMapX(-11), h);
+
+      // Weir & Arch Bridge
+      ctx.fillStyle = `#e76f51`;
+      ctx.fillRect(toMapX(-12), toMapY(-13.5), toMapX(12) - toMapX(-12), 5);
+      ctx.fillStyle = `#ffffff`;
+      ctx.fillRect(toMapX(-12), toMapY(14), toMapX(12) - toMapX(-12), 7);
+
+      // Displacement vector dashed line from startPos to playerPos
+      const sx = toMapX(gameState.levelStartPos.x);
+      const sy = toMapY(gameState.levelStartPos.z);
+      const px = toMapX(playerPos.x);
+      const py = toMapY(playerPos.z);
+
+      ctx.save();
+      ctx.strokeStyle = `#0b3c5d`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+      ctx.restore();
+
+      // Origin dot
+      ctx.fillStyle = `#0b3c5d`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pickup / Delivery target
+      const m = MISSIONS[gameState.currentLevel];
+      if (!gameState.carrying) {
+        ctx.fillStyle = `#e76f51`;
+        ctx.beginPath();
+        ctx.arc(toMapX(m.pickupPos.x), toMapY(m.pickupPos.z), 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = `#1b766b`;
+      ctx.beginPath();
+      ctx.arc(toMapX(m.deliverPos.x), toMapY(m.deliverPos.z), 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Player triangle
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(-playerRotY + Math.PI);
+      ctx.fillStyle = `#c94d30`;
+      ctx.beginPath();
+      ctx.moveTo(0, -6);
+      ctx.lineTo(4.5, 5);
+      ctx.lineTo(-4.5, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 6. MAIN ANIMATION & GAME LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    let animFrameId = null;
+
+    function animate(now) {
+      animFrameId = requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // Animate water ripples
+      if (waterMesh && waterBasePos) {
+        const posArr = waterMesh.geometry.attributes.position.array;
+        const t = now * 0.0022;
+        for (let i = 0; i < posArr.length; i += 3) {
+          const bx = waterBasePos[i];
+          const by = waterBasePos[i + 1];
+          posArr[i + 2] = Math.sin(bx * 0.6 + t) * 0.08 + Math.cos(by * 0.4 + t * 1.3) * 0.07;
+        }
+        waterMesh.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // Animate weir gates gently (Flexible Flow)
+      const weirOpen = gameState.completedLevels.includes(1) ? 0.15 : 0.42;
+      weirGates.forEach((g, idx) => {
+        const targetRot = weirOpen + Math.sin(now * 0.001 + idx) * 0.05;
+        g.rotation.x += (targetRot - g.rotation.x) * 0.05;
+      });
+
+      // Animate floating clouds
+      clouds.forEach((c) => {
+        c.position.x += dt * 0.65;
+        if (c.position.x > 55) c.position.x = -55;
+      });
+
+      // Animate pickup & delivery markers + orbs
+      if (pickupMarkerGroup && pickupMarkerGroup.visible) {
+        const fc = pickupMarkerGroup.getObjectByName(`floatingCrate`);
+        if (fc) {
+          fc.rotation.y += dt * 1.6;
+          fc.position.y = 1.05 + Math.sin(now * 0.004) * 0.18;
+        }
+      }
+      orbMeshes.forEach((om, i) => {
+        if (om.visible) {
+          om.rotation.y += dt * 2.2;
+          om.position.y = getTerrainHeight(om.userData.x, om.userData.z) + 1.05 + Math.sin(now * 0.004 + i) * 0.16;
+        }
+      });
+
+      // Update player movement if not paused
+      updatePlayer(dt, now);
+
+      // Update camera smoothly
+      if (camera && playerGroup) {
+        const camOffsetX = Math.sin(cameraYaw) * Math.cos(cameraPitch) * cameraDist;
+        const camOffsetY = Math.sin(cameraPitch) * cameraDist + 1.5;
+        const camOffsetZ = Math.cos(cameraYaw) * Math.cos(cameraPitch) * cameraDist;
+
+        const targetCamX = playerPos.x + camOffsetX;
+        const targetCamY = playerPos.y + camOffsetY;
+        const targetCamZ = playerPos.z + camOffsetZ;
+
+        camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), 0.12);
+        camera.lookAt(playerPos.x, playerPos.y + 1.35, playerPos.z);
+      }
+
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    function updatePlayer(dt, now) {
+      if (!playerGroup) return;
+
+      let moveX = 0;
+      let moveZ = 0;
+
+      if (!gameState.paused) {
+        // Keyboard input
+        let inputX = 0;
+        let inputZ = 0;
+        if (keys[`KeyW`] || keys[`ArrowUp`]) inputZ -= 1;
+        if (keys[`KeyS`] || keys[`ArrowDown`]) inputZ += 1;
+        if (keys[`KeyA`] || keys[`ArrowLeft`]) inputX -= 1;
+        if (keys[`KeyD`] || keys[`ArrowRight`]) inputX += 1;
+
+        // Combine with virtual joystick
+        inputX += joyVec.x;
+        inputZ += joyVec.y;
+
+        const len = Math.hypot(inputX, inputZ);
+        if (len > 0.08) {
+          if (!gameState.timerRunning) gameState.timerRunning = true;
+          const normX = inputX / Math.max(1, len);
+          const normZ = inputZ / Math.max(1, len);
+
+          // Rotate input relative to camera yaw
+          const sinY = Math.sin(cameraYaw);
+          const cosY = Math.cos(cameraYaw);
+          moveX = normX * cosY + normZ * sinY;
+          moveZ = -normX * sinY + normZ * cosY;
+        }
+      }
+
+      const isMoving = Math.hypot(moveX, moveZ) > 0.05;
+      const isRunning = Boolean(keys[`ShiftLeft`] || keys[`ShiftRight`] || gameState.touchRunActive);
+      const maxSpeed = isRunning ? 9.5 : 5.4;
+
+      if (isMoving) {
+        const targetSpeed = maxSpeed * Math.min(1, Math.hypot(moveX, moveZ));
+        gameState.currentSpeed += (targetSpeed - gameState.currentSpeed) * Math.min(1, dt * 12);
+
+        const prevX = playerPos.x;
+        const prevZ = playerPos.z;
+
+        let nextX = playerPos.x + moveX * gameState.currentSpeed * dt;
+        let nextZ = playerPos.z + moveZ * gameState.currentSpeed * dt;
+
+        // Boundary clamps
+        nextX = Math.max(-32, Math.min(32, nextX));
+        nextZ = Math.max(-33, Math.min(33, nextZ));
+
+        // River boundary check: block entering water (|x| < 11.2) unless on Arch Bridge (z in [13.2, 18.8]) or Weir Catwalk (z in [-13.4, -10.6])
+        const onBridgeZ = nextZ >= 13.2 && nextZ <= 18.8;
+        const onWeirZ = nextZ >= -13.4 && nextZ <= -10.6;
+        if (Math.abs(nextX) < 11.2 && !onBridgeZ && !onWeirZ) {
+          // Keep on current bank if approaching river, or clamp Z if already on bridge/weir
+          const wasOnBridge = playerPos.z >= 13.2 && playerPos.z <= 18.8 && Math.abs(playerPos.x) < 11.2;
+          const wasOnWeir = playerPos.z >= -13.4 && playerPos.z <= -10.6 && Math.abs(playerPos.x) < 11.2;
+          if (wasOnBridge) {
+            nextZ = Math.max(13.2, Math.min(18.8, nextZ));
+          } else if (wasOnWeir) {
+            nextZ = Math.max(-13.4, Math.min(-10.6, nextZ));
+          } else {
+            nextX = playerPos.x < 0 ? -11.2 : 11.2;
+          }
+        }
+
+        // Building/Tree circle collisions
+        colliders.forEach((c) => {
+          const dx = nextX - c.x;
+          const dz = nextZ - c.z;
+          const dist = Math.hypot(dx, dz);
+          const minDist = c.r + 0.55;
+          if (dist < minDist && dist > 0.001) {
+            nextX = c.x + (dx / dist) * minDist;
+            nextZ = c.z + (dz / dist) * minDist;
+          }
+        });
+
+        playerPos.x = nextX;
+        playerPos.z = nextZ;
+
+        const stepDist = Math.hypot(playerPos.x - prevX, playerPos.z - prevZ);
+        gameState.levelDistance += stepDist;
+        gameState.totalSessionDistance += stepDist;
+
+        // Rotate character smoothly toward movement vector
+        const targetRot = Math.atan2(moveX, moveZ);
+        let diff = targetRot - playerRotY;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        playerRotY += diff * Math.min(1, dt * 12);
+
+        SoundEngine.playFootstep(isRunning);
+      } else {
+        gameState.currentSpeed += (0 - gameState.currentSpeed) * Math.min(1, dt * 14);
+        if (gameState.currentSpeed < 0.05) gameState.currentSpeed = 0;
+      }
+
+      if (gameState.timerRunning && !gameState.paused) {
+        gameState.levelElapsed += dt;
+      }
+
+      // Compute Displacement vector |Δr| from level start
+      gameState.displacement = Math.hypot(
+        playerPos.x - gameState.levelStartPos.x,
+        playerPos.z - gameState.levelStartPos.z
+      );
+
+      // Smooth terrain elevation
+      const targetY = getTerrainHeight(playerPos.x, playerPos.z);
+      playerPos.y += (targetY - playerPos.y) * Math.min(1, dt * 14);
+
+      playerGroup.position.copy(playerPos);
+      playerGroup.rotation.y = playerRotY;
+
+      // Character limb & carry animation
+      if (isMoving && gameState.currentSpeed > 0.4) {
+        walkPhase += dt * (isRunning ? 15 : 9.5);
+        const swing = Math.sin(walkPhase) * (isRunning ? 0.95 : 0.6);
+        leftLeg.rotation.x = swing;
+        rightLeg.rotation.x = -swing;
+        bodyGroup.position.y = Math.abs(Math.cos(walkPhase)) * (isRunning ? 0.14 : 0.07);
+        bodyGroup.rotation.x = isRunning ? 0.14 : 0.05;
+
+        if (gameState.carrying) {
+          leftArm.rotation.x = -1.25;
+          rightArm.rotation.x = -1.25;
+        } else {
+          leftArm.rotation.x = -swing * 0.85;
+          rightArm.rotation.x = swing * 0.85;
+        }
+      } else {
+        // Idle breathing
+        const idleBob = Math.sin(now * 0.003) * 0.03;
+        leftLeg.rotation.x *= 0.85;
+        rightLeg.rotation.x *= 0.85;
+        bodyGroup.position.y = idleBob;
+        bodyGroup.rotation.x *= 0.85;
+        if (gameState.carrying) {
+          leftArm.rotation.x = -1.25;
+          rightArm.rotation.x = -1.25;
+        } else {
+          leftArm.rotation.x *= 0.85;
+          rightArm.rotation.x *= 0.85;
+        }
+      }
+
+      // Check Bonus Orb collection
+      orbMeshes.forEach((om) => {
+        if (!om.visible) return;
+        const d = Math.hypot(playerPos.x - om.userData.x, playerPos.z - om.userData.z);
+        if (d < 1.8) {
+          om.visible = false;
+          if (!gameState.collectedOrbs.includes(om.userData.id)) {
+            gameState.collectedOrbs.push(om.userData.id);
+            gameState.score += 50;
+            SoundEngine.playCoin();
+            showToast(`+50 คะแนน! ${om.userData.text}`);
+            updateHUD();
+            saveGameState();
+          }
+        }
+      });
+
+      updatePhysicsHUD();
+      drawMinimap();
+    }
+
+    // =========================================================================
+    // 7. INTERACTIVE HANDLERS (ALL HOISTED FUNCTIONS FOR HTML ONCLICK)
+    // =========================================================================
+    function handleActionKey() {
+      SoundEngine.init();
+      if (gameState.paused) return;
+
+      const m = MISSIONS[gameState.currentLevel];
+      if (!gameState.carrying) {
+        const dPick = Math.hypot(playerPos.x - m.pickupPos.x, playerPos.z - m.pickupPos.z);
+        if (dPick <= 3.3) {
+          gameState.carrying = true;
+          if (pickupMarkerGroup) pickupMarkerGroup.visible = false;
+          if (carriedBoxMesh) carriedBoxMesh.visible = true;
+          SoundEngine.playPickup();
+          showToast(`หยิบ "${m.itemName}" แล้ว! นำไปส่งที่จุดสีเขียว`);
+          updateHUD();
+        } else {
+          showToast(`เดินเข้าไปใกล้จุดสีส้มอีกนิด (ห่าง ${dPick.toFixed(1)} ม.)`);
+        }
+      } else {
+        const dDel = Math.hypot(playerPos.x - m.deliverPos.x, playerPos.z - m.deliverPos.z);
+        if (dDel <= 3.3) {
+          gameState.carrying = false;
+          gameState.paused = true;
+          gameState.timerRunning = false;
+          if (carriedBoxMesh) carriedBoxMesh.visible = false;
+          gameState.score += 150;
+          SoundEngine.playDeliver();
+          updateHUD();
+          openQuizModal();
+        } else {
+          showToast(`เดินเข้าไปใกล้จุดส่งมอบสีเขียวอีกนิด (ห่าง ${dDel.toFixed(1)} ม.)`);
+        }
+      }
+    }
+
+    function openQuizModal() {
+      const m = MISSIONS[gameState.currentLevel];
+      const qDist = document.getElementById(`q-dist`);
+      const qDisp = document.getElementById(`q-disp`);
+      const qSpeed = document.getElementById(`q-speed`);
+      const qTime = document.getElementById(`q-time`);
+      const qPrompt = document.getElementById(`quiz-question`);
+      const qOpts = document.getElementById(`quiz-options`);
+      const qFeedback = document.getElementById(`quiz-feedback`);
+      const qNext = document.getElementById(`quiz-next-btn`);
+
+      const avgSpeed = gameState.levelElapsed > 0 ? gameState.levelDistance / gameState.levelElapsed : 0;
+      if (qDist) qDist.textContent = `${gameState.levelDistance.toFixed(1)} ม.`;
+      if (qDisp) qDisp.textContent = `${gameState.displacement.toFixed(1)} ม.`;
+      if (qSpeed) qSpeed.textContent = `${avgSpeed.toFixed(1)} ม./วิ`;
+      if (qTime) qTime.textContent = `${gameState.levelElapsed.toFixed(1)} วิ`;
+
+      if (qPrompt) qPrompt.textContent = m.quiz.question;
+      if (qFeedback) {
+        qFeedback.className = `feedback-box`;
+        qFeedback.textContent = ``;
+      }
+      if (qNext) qNext.style.display = `none`;
+
+      if (qOpts) {
+        qOpts.innerHTML = ``;
+        m.quiz.options.forEach((optText, idx) => {
+          const btn = document.createElement(`button`);
+          btn.type = `button`;
+          btn.className = `quiz-opt`;
+          btn.textContent = optText;
+          btn.onclick = function() {
+            answerQuiz(idx, btn);
+          };
+          qOpts.appendChild(btn);
+        });
+      }
+
+      const modal = document.getElementById(`quiz-modal`);
+      if (modal) modal.classList.add(`is-open`);
+    }
+
+    function answerQuiz(chosenIdx, btnEl) {
+      const m = MISSIONS[gameState.currentLevel];
+      const qOpts = document.getElementById(`quiz-options`);
+      const qFeedback = document.getElementById(`quiz-feedback`);
+      const qNext = document.getElementById(`quiz-next-btn`);
+
+      if (chosenIdx === m.quiz.correctIdx) {
+        if (qOpts) {
+          Array.from(qOpts.children).forEach((child, idx) => {
+            child.disabled = true;
+            if (idx === m.quiz.correctIdx) child.classList.add(`is-correct`);
+          });
+        }
+        gameState.score += 100;
+        if (!gameState.completedLevels.includes(gameState.currentLevel)) {
+          gameState.completedLevels.push(gameState.currentLevel);
+        }
+        SoundEngine.playQuizCorrect();
+        if (qFeedback) {
+          qFeedback.textContent = m.quiz.explain;
+          qFeedback.className = `feedback-box is-show is-success`;
+        }
+        if (qNext) {
+          qNext.style.display = `inline-flex`;
+          const span = qNext.querySelector(`span`);
+          if (span) {
+            span.textContent = gameState.currentLevel < MISSIONS.length - 1 ? `ไปด่านถัดไป` : `ดูผลสรุปความสำเร็จ`;
+          }
+        }
+        updateHUD();
+        updateWorldVisuals();
+        saveGameState();
+      } else {
+        btnEl.classList.add(`is-wrong`);
+        btnEl.disabled = true;
+        SoundEngine.playQuizWrong();
+        if (qFeedback) {
+          qFeedback.textContent = `ยังไม่ตรงตามโมเดล WANG CDD ลองอ่านตัวเลือกอื่นอีกครั้งนะ!`;
+          qFeedback.className = `feedback-box is-show is-error`;
+        }
+      }
+    }
+
+    function proceedAfterQuiz() {
+      closeModal(`quiz-modal`);
+      if (gameState.currentLevel < MISSIONS.length - 1) {
+        loadLevel(gameState.currentLevel + 1, false);
+        gameState.paused = false;
+      } else {
+        openVictoryModal();
+      }
+    }
+
+    function openVictoryModal() {
+      gameState.paused = true;
+      const vScore = document.getElementById(`vic-score`);
+      const vDist = document.getElementById(`vic-dist`);
+      if (vScore) vScore.textContent = String(gameState.score);
+      if (vDist) vDist.textContent = `${gameState.totalSessionDistance.toFixed(1)} ม.`;
+      const modal = document.getElementById(`victory-modal`);
+      if (modal) modal.classList.add(`is-open`);
+    }
+
+    function selectLevelPrompt(idx) {
+      SoundEngine.init();
+      loadLevel(idx, false);
+      gameState.paused = false;
+      closeAllModals();
+      saveGameState();
+    }
+
+    function startGameFromWelcome() {
+      SoundEngine.init();
+      closeModal(`welcome-modal`);
+      gameState.paused = false;
+      showToast(`ใช้ WASD/ลูกศร เดินไปจุดสีส้มเพื่อหยิบ "${MISSIONS[gameState.currentLevel].itemName}"`);
+    }
+
+    function openWelcomeModal() {
+      gameState.paused = true;
+      const modal = document.getElementById(`welcome-modal`);
+      if (modal) modal.classList.add(`is-open`);
+    }
+
+    function openDashboardModal(tabName) {
+      gameState.paused = true;
+      renderDashboardDynamic();
+      switchDashTab(tabName || `overview`);
+      const modal = document.getElementById(`dashboard-modal`);
+      if (modal) modal.classList.add(`is-open`);
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      if (modal) modal.classList.remove(`is-open`);
+      const anyOpen = document.querySelector(`.modal-backdrop.is-open`);
+      if (!anyOpen) gameState.paused = false;
+    }
+
+    function closeAllModals() {
+      document.querySelectorAll(`.modal-backdrop`).forEach((m) => m.classList.remove(`is-open`));
+      gameState.paused = false;
+    }
+
+    function switchDashTab(tabKey) {
+      document.querySelectorAll(`.tab-btn`).forEach((btn) => {
+        btn.classList.toggle(`is-active`, btn.dataset.tab === tabKey);
+      });
+      document.querySelectorAll(`.tab-pane`).forEach((pane) => {
+        pane.classList.toggle(`is-active`, pane.id === `dash-tab-${tabKey}`);
+      });
+    }
+
+    function renderDashboardDynamic() {
+      // WANG cards
+      const grid = document.getElementById(`dash-wang-cards`);
+      if (grid) {
+        grid.innerHTML = ``;
+        MISSIONS.forEach((m, idx) => {
+          const done = gameState.completedLevels.includes(idx);
+          const card = document.createElement(`div`);
+          card.className = `wang-card ${done ? `is-unlocked` : ``}`;
+          card.innerHTML = `
+            <div class="wang-badge">[${m.code}] ${done ? `สำเร็จแล้ว` : `กำลังดำเนินการ`}</div>
+            <div style="font-weight:700; font-size:0.95rem;">${m.title}</div>
+            <div style="font-size:0.84rem; color:var(--on-surface-variant);">${m.quiz.explain}</div>
+            <button type="button" class="btn btn-surface" style="margin-top:auto; align-self:flex-start;" onclick="selectLevelPrompt(${idx})">
+              เล่นด่าน ${m.code}
+            </button>
+          `;
+          grid.appendChild(card);
+        });
+      }
+
+      // Water quality simulation reflects missions A & G
+      const aDone = gameState.completedLevels.includes(1);
+      const gDone = gameState.completedLevels.includes(3);
+      const doEl = document.getElementById(`dash-do-val`);
+      const doNote = document.getElementById(`dash-do-note`);
+      const bodEl = document.getElementById(`dash-bod-val`);
+      const bodNote = document.getElementById(`dash-bod-note`);
+      const weirEl = document.getElementById(`dash-weir-val`);
+
+      if (doEl) doEl.textContent = gDone ? `6.8 mg/L` : aDone ? `5.9 mg/L` : `4.8 mg/L`;
+      if (doNote) doNote.textContent = aDone ? `ตรวจวัดและเปิดเผยบน Participatory GIS แล้ว` : `รอตรวจวัดจากด่าน A`;
+      if (bodEl) bodEl.textContent = gDone ? `1.8 mg/L` : aDone ? `2.6 mg/L` : `3.4 mg/L`;
+      if (bodNote) bodNote.textContent = gDone ? `ตลาดสีเขียวช่วยลดน้ำเสียและไขมันแล้ว` : `ลดลงเมื่อตลาดสีเขียวทำงาน`;
+      if (weirEl) weirEl.textContent = aDone ? `ปรับ Flexible Flow` : `โหมดปกติ`;
+    }
+
+    function resetProgressInline(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `กดอีกครั้งเพื่อยืนยันล้างข้อมูล`;
+        setTimeout(() => {
+          btn.dataset.armed = `false`;
+          btn.textContent = `ล้างความคืบหน้าเกม`;
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `ล้างความคืบหน้าเกม`;
+      gameState.currentLevel = 0;
+      gameState.completedLevels = [];
+      gameState.collectedOrbs = [];
+      gameState.score = 0;
+      gameState.totalSessionDistance = 0;
+      loadLevel(0, true);
+      renderDashboardDynamic();
+      saveGameState();
+      showToast(`ล้างความคืบหน้าเรียบร้อย เริ่มต้นภารกิจใหม่!`);
+    }
+
+    function toggleSound() {
+      SoundEngine.setMuted(!SoundEngine.muted);
+      gameState.soundMuted = SoundEngine.muted;
+      updateSoundIcon();
+      saveGameState();
+      showToast(gameState.soundMuted ? `ปิดเสียงแล้ว` : `เปิดเสียง BGM และเอฟเฟกต์แล้ว`);
+    }
+
+    function updateSoundIcon() {
+      const icon = document.getElementById(`icon-sound`);
+      if (icon) {
+        icon.setAttribute(`data-lucide`, gameState.soundMuted ? `volume-x` : `volume-2`);
+        if (window.lucide) window.lucide.createIcons();
+      }
+    }
+
+    function recenterCamera() {
+      cameraYaw = 0.25;
+      cameraPitch = 0.48;
+      cameraDist = 20;
+      showToast(`รีเซ็ตมุมกล้องเรียบร้อย`);
+    }
+
+    function toggleVirtualControls() {
+      const tc = document.getElementById(`touch-controls`);
+      const btn = document.getElementById(`btn-toggle-touch`);
+      gameState.virtualControlsForce = !gameState.virtualControlsForce;
+      if (tc) tc.classList.toggle(`is-shown`, gameState.virtualControlsForce);
+      if (btn) btn.classList.toggle(`is-active`, gameState.virtualControlsForce);
+    }
+
+    function toggleTouchRun() {
+      gameState.touchRunActive = !gameState.touchRunActive;
+      const btn = document.getElementById(`touch-run-btn`);
+      if (btn) btn.classList.toggle(`is-active`, gameState.touchRunActive);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const pill = document.getElementById(`toast-pill`);
+      if (!pill) return;
+      pill.textContent = msg;
+      pill.classList.add(`is-visible`);
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        pill.classList.remove(`is-visible`);
+      }, 3600);
+    }
+
+    // =========================================================================
+    // 8. KEYBOARD & VIRTUAL JOYSTICK LISTENERS
+    // =========================================================================
+    function initControls() {
+      window.addEventListener(`keydown`, function(e) {
+        keys[e.code] = true;
+        if (e.code === `Space` || e.code === `KeyE`) {
+          if (!gameState.paused) {
+            e.preventDefault();
+            handleActionKey();
+          }
+        }
+      });
+      window.addEventListener(`keyup`, function(e) {
+        keys[e.code] = false;
+      });
+
+      // Virtual Joystick
+      const zone = document.getElementById(`joystick-zone`);
+      const knob = document.getElementById(`joystick-knob`);
+      if (zone && knob) {
+        let activePointerId = null;
+        const maxR = 38;
+
+        const updateStick = (clientX, clientY) => {
+          const rect = zone.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          let dx = clientX - cx;
+          let dy = clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+          }
+          knob.style.transform = `translate(${dx}px, ${dy}px)`;
+          joyVec.x = dx / maxR;
+          joyVec.y = dy / maxR;
+        };
+
+        const resetStick = () => {
+          activePointerId = null;
+          knob.style.transform = `translate(0px, 0px)`;
+          joyVec.x = 0;
+          joyVec.y = 0;
+        };
+
+        zone.addEventListener(`pointerdown`, function(e) {
+          SoundEngine.init();
+          activePointerId = e.pointerId;
+          zone.setPointerCapture(e.pointerId);
+          updateStick(e.clientX, e.clientY);
+        });
+        zone.addEventListener(`pointermove`, function(e) {
+          if (activePointerId === e.pointerId) {
+            updateStick(e.clientX, e.clientY);
+          }
+        });
+        zone.addEventListener(`pointerup`, function(e) {
+          if (activePointerId === e.pointerId) resetStick();
+        });
+        zone.addEventListener(`pointercancel`, resetStick);
+      }
+    }
+
+    // =========================================================================
+    // 9. BOOTSTRAP
+    // =========================================================================
+    window.addEventListener(`DOMContentLoaded`, async function() {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+      initThreeWorld();
+      initControls();
+      await loadGameState();
+
+      if (window.notebookAppApi && window.notebookAppApi.clientType === `notebooklm-mobile`) {
+        const tc = document.getElementById(`touch-controls`);
+        if (tc) tc.classList.add(`is-shown`);
+      }
+
+      loadLevel(gameState.currentLevel, true);
+
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      lastTime = performance.now();
+      animate(lastTime);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    });
+  </script>
+</body>
+</html>
