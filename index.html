@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="artifact-type" content="tool">
   <meta name="design-style" content="sticker">
+  <meta name="author" content="เทศบาลนครลำปาง (ข้อมูลอ้างอิงโมเดล WANG CDD)">
+  <meta name="description" content="เกมการเรียนรู้โมเดล WANG CDD อ้างอิงข้อมูลจากเทศบาลนครลำปาง">
   <title>น้ำวังร่วมสร้าง 3D: เกมการเรียนรู้โมเดล WANG CDD เทศบาลนครลำปาง</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -293,6 +295,7 @@
     }
 
     /* Physics Telemetry Strip */
+    .physics-bar.is-hidden { display: none !important; }
     .physics-bar {
       display: flex;
       flex-wrap: wrap;
@@ -908,6 +911,23 @@
       color: var(--warning);
     }
 
+    .credit-chip {
+      position: fixed;
+      right: var(--space-sm);
+      top: 50%;
+      transform: translateY(-50%) rotate(180deg);
+      writing-mode: vertical-rl;
+      z-index: 9;
+      pointer-events: none;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--on-surface-variant);
+      background: var(--surface-glass);
+      padding: var(--space-sm) 4px;
+      border-radius: var(--rounded-full);
+      opacity: 0.85;
+    }
+
     /* Responsive adjustments */
     @media (max-width: 900px) {
       .controls-hint {
@@ -940,6 +960,44 @@
       .modal-body {
         padding: var(--space-md);
       }
+    }
+
+    /* Compact HUD for phones (portrait & landscape): keep the 3D view visible */
+    .mission-card .mission-kicker::after { content: ""; }
+    @media (max-width: 640px), (max-height: 520px) {
+      .hud-layer { padding: 6px; gap: 4px; }
+      .hud-top-row { gap: 4px; }
+      .brand-pill { padding: 3px; min-height: 40px; }
+      .brand-pill .brand-title, .brand-pill .brand-sub { display: none; }
+      .sticker-pill { min-height: 40px; padding: 2px 8px; }
+      .wang-node { width: 30px; height: 30px; font-size: 0.8rem; }
+      .score-value { font-size: 0.95rem; }
+      .score-pill span:last-child { display: none; }
+      .physics-bar { gap: 6px; padding: 2px 10px; width: auto; justify-content: space-between; }
+      .metric-chip { min-width: 0; }
+      .metric-label { font-size: 0.58rem; }
+      .metric-num { font-size: 0.78rem; }
+      .utility-group .btn { min-height: 40px; padding: 0 10px; }
+      .utility-group .btn:not(.btn-icon) span { display: none; }
+      .utility-group .btn-icon { width: 40px; }
+      .mission-card { max-width: 340px; padding: 6px 10px; cursor: pointer; opacity: 0.94; }
+      .mission-title { font-size: 0.86rem; }
+      .mission-desc { font-size: 0.76rem; }
+      .mission-meta { margin-top: 3px; padding-top: 3px; font-size: 0.72rem; }
+      .mission-card.is-collapsed .mission-kicker,
+      .mission-card.is-collapsed .mission-desc { display: none; }
+      .mission-card.is-collapsed .mission-title {
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0;
+      }
+      .mission-card.is-collapsed .mission-meta { border-top: 0; margin-top: 0; padding-top: 0; }
+      .credit-chip { display: none; }
+      .touch-controls { margin-bottom: 2px; }
+      .joystick-zone { width: 112px; height: 112px; }
+    }
+    @media (max-height: 520px) {
+      .minimap-card { display: none; }
+      .physics-bar { flex-wrap: nowrap; }
+      .mission-card { max-width: 300px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -984,7 +1042,7 @@
         </div>
 
         <!-- Real-time Physics & Kinematics Bar -->
-        <div class="physics-bar hud-interactive" aria-label="ข้อมูลการเคลื่อนที่แบบเรียลไทม์">
+        <div class="physics-bar hud-interactive" id="physics-bar" aria-label="ข้อมูลการเคลื่อนที่แบบเรียลไทม์">
           <div class="metric-chip">
             <span class="metric-label">ระยะทาง (s)</span>
             <span class="metric-num" id="phys-distance">0.0 ม.</span>
@@ -1012,6 +1070,10 @@
           <button type="button" id="btn-toggle-touch" class="btn btn-surface" onclick="toggleVirtualControls()" title="เปิด/ปิดปุ่มบังคับบนหน้าจอ">
             <i data-lucide="gamepad-2" style="width:18px; height:18px;" aria-hidden="true"></i>
             <span>จอยเสมือน</span>
+          </button>
+          <button type="button" id="btn-toggle-physics" class="btn btn-surface" onclick="togglePhysicsBar()" aria-label="แสดงหรือซ่อนแถบข้อมูลฟิสิกส์" title="แสดง/ซ่อนค่าระยะทาง การกระจัด อัตราเร็ว เวลา">
+            <i data-lucide="gauge" style="width:18px; height:18px;" aria-hidden="true"></i>
+            <span>ข้อมูลฟิสิกส์</span>
           </button>
           <button type="button" id="btn-sound" class="btn btn-surface btn-icon" onclick="toggleSound()" aria-label="เปิดหรือปิดเสียง" title="เปิด/ปิดเสียง BGM และเอฟเฟกต์">
             <i id="icon-sound" data-lucide="volume-2" style="width:18px; height:18px;" aria-hidden="true"></i>
@@ -1136,7 +1198,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <span style="font-size:0.82rem; color:var(--on-surface-variant);">แหล่งข้อมูลอ้างอิง: เอกสารนำเสนอโมเดล WANG CDD เทศบาลนครลำปาง (ปีงบประมาณ 2565–2568)</span>
+        <span style="font-size:0.82rem; color:var(--on-surface-variant);">อ้างอิงข้อมูล: เทศบาลนครลำปาง — เอกสารนำเสนอโมเดล Community-Driven and Data-Informed Wang Riverfront Development Model (WANG CDD) ปีงบประมาณ 2565–2568</span>
         <div style="display:flex; gap:var(--space-sm); flex-wrap:wrap;">
           <button type="button" class="btn btn-surface" onclick="openDashboardModal('overview')">ดูแดชบอร์ดข้อมูล</button>
           <button type="button" class="btn btn-primary" onclick="startGameFromWelcome()">
@@ -1370,6 +1432,7 @@
         </div>
       </div>
       <div class="modal-footer">
+        <span style="font-size:0.78rem; color:var(--on-surface-variant); flex:1 1 220px;">อ้างอิงข้อมูล: เทศบาลนครลำปาง (โมเดล WANG CDD, ปีงบประมาณ 2565–2568)</span>
         <button type="button" id="btn-reset-progress" class="btn btn-surface" onclick="resetProgressInline(this)">ล้างความคืบหน้าเกม</button>
         <button type="button" class="btn btn-primary" onclick="closeModal('dashboard-modal')">กลับสู่ฉาก 3 มิติ</button>
       </div>
@@ -1409,13 +1472,14 @@
         </div>
       </div>
       <div class="modal-footer">
+        <span style="font-size:0.78rem; color:var(--on-surface-variant); flex:1 1 100%;">อ้างอิงข้อมูล: เทศบาลนครลำปาง (โมเดล WANG CDD, ปีงบประมาณ 2565–2568)</span>
         <button type="button" class="btn btn-surface" onclick="openDashboardModal('roadmap')">ดูสรุป Roadmap 3 ระยะ</button>
         <button type="button" class="btn btn-primary" onclick="closeModal('victory-modal')">สำรวจฉาก 3 มิติต่อ</button>
       </div>
     </div>
   </div>
 
-  <api-shim></api-shim>
+  <div class="credit-chip" aria-label="แหล่งอ้างอิง">อ้างอิงข้อมูล: เทศบาลนครลำปาง • WANG CDD</div>
   <script>
     // =========================================================================
     // 1. DATA GROUNDED IN SOURCE (lampang_wang_cdd_presentation_outline.md)
@@ -2439,6 +2503,7 @@
       if (!preserveToast) {
         showToast(`เริ่มภารกิจ [${m.code}]: ${m.title}`);
       }
+      flashMissionCard();
     }
 
     function updateWorldVisuals() {
@@ -2849,6 +2914,39 @@
     // =========================================================================
     // 7. INTERACTIVE HANDLERS (ALL HOISTED FUNCTIONS FOR HTML ONCLICK)
     // =========================================================================
+    // Compact HUD helpers (phones): mission card collapses to give a clear 3D view
+    let missionCollapseTimer = null;
+    function isCompactHud() {
+      return window.matchMedia(`(max-width: 640px), (max-height: 520px)`).matches;
+    }
+    function setMissionCollapsed(collapsed) {
+      const card = document.getElementById(`mission-card`);
+      if (card) card.classList.toggle(`is-collapsed`, collapsed && isCompactHud());
+    }
+    function flashMissionCard() {
+      if (!isCompactHud()) return;
+      setMissionCollapsed(false);
+      if (missionCollapseTimer) clearTimeout(missionCollapseTimer);
+      missionCollapseTimer = setTimeout(function() { setMissionCollapsed(true); }, 5000);
+    }
+    function togglePhysicsBar(forceHide) {
+      const bar = document.getElementById(`physics-bar`);
+      const btn = document.getElementById(`btn-toggle-physics`);
+      if (!bar) return;
+      const hide = typeof forceHide === `boolean` ? forceHide : !bar.classList.contains(`is-hidden`);
+      bar.classList.toggle(`is-hidden`, hide);
+      if (btn) btn.classList.toggle(`is-active`, !hide);
+    }
+    function initMissionCardToggle() {
+      const card = document.getElementById(`mission-card`);
+      if (!card) return;
+      card.addEventListener(`click`, function() {
+        if (!isCompactHud()) return;
+        if (missionCollapseTimer) clearTimeout(missionCollapseTimer);
+        card.classList.toggle(`is-collapsed`);
+      });
+    }
+
     function handleActionKey() {
       SoundEngine.init();
       if (gameState.paused) return;
@@ -2863,6 +2961,7 @@
           SoundEngine.playPickup();
           showToast(`หยิบ "${m.itemName}" แล้ว! นำไปส่งที่จุดสีเขียว`);
           updateHUD();
+          flashMissionCard();
         } else {
           showToast(`เดินเข้าไปใกล้จุดสีส้มอีกนิด (ห่าง ${dPick.toFixed(1)} ม.)`);
         }
@@ -3221,6 +3320,9 @@
       }
       initThreeWorld();
       initControls();
+      initMissionCardToggle();
+      if (isCompactHud()) togglePhysicsBar(true);
+      else document.getElementById(`btn-toggle-physics`).classList.add(`is-active`);
       await loadGameState();
 
       if (window.notebookAppApi && window.notebookAppApi.clientType === `notebooklm-mobile`) {
